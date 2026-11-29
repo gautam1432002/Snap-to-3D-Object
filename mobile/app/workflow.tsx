@@ -489,8 +489,8 @@ export default function WorkflowScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
       '🎉 Craft Complete!',
-      `"${modelName}" is marked Built and saved in Creations!`,
-      [{ text: 'View Creations', onPress: () => router.replace('/(tabs)/creations') }]
+      `"${modelName}" is marked Built and saved in Vault!`,
+      [{ text: 'View Vault', onPress: () => router.replace({ pathname: '/(tabs)', params: { tab: '2' } }) }]
     );
   };
 

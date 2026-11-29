@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,46 +8,37 @@ import {
   Image,
   Modal,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 import { Trash2 } from 'lucide-react-native';
 import { Colors } from '../../constants/theme';
-import { CuttingMatBackground } from '../../components/CuttingMatBackground';
-import { PaperSheet } from '../../components/PaperSheet';
-import { CraftButton } from '../../components/CraftButton';
-import {
-  CreationItem,
-  deleteCreation,
-  getPaperPreference,
-  getSavedCreations,
-} from '../../services/storage';
+import { PaperSheet } from '../PaperSheet';
+import { CraftButton } from '../CraftButton';
+import { CreationItem } from '../../services/storage';
 import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 
-export default function VaultScreen() {
+interface VaultTabViewProps {
+  creations: CreationItem[];
+  paperPref: 'A4' | 'Letter';
+  onDeleteCreation: (id: string) => Promise<void>;
+  onGoToPacks: () => void;
+}
+
+export function VaultTabView({
+  creations,
+  paperPref,
+  onDeleteCreation,
+  onGoToPacks,
+}: VaultTabViewProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [creations, setCreations] = useState<CreationItem[]>([]);
-  const [paperPref, setPaperPref] = useState<'A4' | 'Letter'>('A4');
   const [pendingDelete, setPendingDelete] = useState<CreationItem | null>(null);
-
-  const loadVault = useCallback(async () => {
-    const [list, pref] = await Promise.all([getSavedCreations(), getPaperPreference()]);
-    setCreations(list);
-    setPaperPref(pref);
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      loadVault();
-    }, [loadVault])
-  );
 
   const confirmDelete = async () => {
     if (!pendingDelete) return;
-    await deleteCreation(pendingDelete.id);
-    setCreations((prev) => prev.filter((c) => c.id !== pendingDelete.id));
+    await onDeleteCreation(pendingDelete.id);
     setPendingDelete(null);
   };
 
@@ -64,20 +55,20 @@ export default function VaultScreen() {
   const builtCount = creations.filter((c) => c.status === 'Built').length;
 
   return (
-    <CuttingMatBackground>
+    <View style={styles.flexOne}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
           {
             paddingTop: Math.max(insets.top, 28) + 8,
-            paddingBottom: Math.max(insets.bottom, 16) + 102,
+            paddingBottom: Math.max(insets.bottom, 16) + 106,
           },
         ]}
         showsVerticalScrollIndicator={false}
+        nestedScrollEnabled
       >
         <Text style={styles.vaultTitle}>Craft Vault</Text>
 
-        {/* 3 Crisp White Summary Pills */}
         <View style={styles.summaryRow}>
           <View style={styles.summaryPill}>
             <Text style={styles.summaryText}>📦 {creations.length} Saved</Text>
@@ -91,12 +82,19 @@ export default function VaultScreen() {
         </View>
 
         {creations.length === 0 ? (
-          <PaperSheet style={styles.emptyCard}>
+          <PaperSheet elevated style={styles.emptyCard}>
             <Text style={{ fontSize: 40, marginBottom: 8 }}>✂️</Text>
             <Text style={styles.emptyTitle}>Your Craft Vault is empty</Text>
             <Text style={styles.emptyDesc}>
-              Tap the camera orb below to scan any object and save it here!
+              Tap the blue camera button below to scan an object or try a ready Pack!
             </Text>
+            <CraftButton
+              title="Browse Craft Packs"
+              variant="soft"
+              small
+              onPress={onGoToPacks}
+              style={{ marginTop: 12 }}
+            />
           </PaperSheet>
         ) : (
           <View style={styles.grid}>
@@ -108,14 +106,14 @@ export default function VaultScreen() {
               return (
                 <Animated.View
                   key={c.id}
-                  entering={FadeInDown.duration(280).delay(idx * 45).springify()}
+                  entering={FadeInDown.duration(260).delay(idx * 40).springify()}
                   style={styles.gridItem}
                 >
                   <TouchableOpacity
                     activeOpacity={0.88}
                     onPress={() => openCreation(c)}
                   >
-                    <PaperSheet style={styles.card}>
+                    <PaperSheet elevated style={styles.card}>
                       <TouchableOpacity
                         onPress={() => setPendingDelete(c)}
                         style={styles.delBtn}
@@ -169,7 +167,6 @@ export default function VaultScreen() {
         )}
       </ScrollView>
 
-      {/* Delete Confirm Modal */}
       <Modal
         visible={!!pendingDelete}
         transparent
@@ -177,7 +174,7 @@ export default function VaultScreen() {
         onRequestClose={() => setPendingDelete(null)}
       >
         <View style={styles.backdrop}>
-          <PaperSheet style={styles.modalCard}>
+          <PaperSheet elevated style={styles.modalCard}>
             <Text style={{ fontSize: 34, marginBottom: 6 }}>🗑️</Text>
             <Text style={styles.modalTitle}>Delete this craft?</Text>
             <Text style={styles.modalDesc}>
@@ -202,11 +199,12 @@ export default function VaultScreen() {
           </PaperSheet>
         </View>
       </Modal>
-    </CuttingMatBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flexOne: { flex: 1 },
   scrollContent: {
     paddingHorizontal: 16,
     gap: 14,
@@ -215,7 +213,7 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: '900',
     color: Colors.white,
-    textShadowColor: 'rgba(36, 107, 253, 0.45)',
+    textShadowColor: 'rgba(36, 107, 253, 0.42)',
     textShadowOffset: { width: 0, height: 3 },
     textShadowRadius: 8,
     letterSpacing: -0.5,
@@ -231,11 +229,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 999,
     alignItems: 'center',
-    shadowColor: Colors.skyShadow,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowColor: '#0F2D55',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    elevation: 4,
   },
   summaryText: {
     fontSize: 11.5,
