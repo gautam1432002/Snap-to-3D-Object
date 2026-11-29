@@ -623,7 +623,7 @@ export function ServerNodeIcon({ size = 22 }: CraftIconProps) {
 
 /**
  * Navbar Home Icon:
- * - Resting (`!active`): Clean skeleton outline with thick black borders (`#111827`)
+ * - Resting (`!active`): Clean skeleton outline with thick pure black borders (`#000000`)
  * - Pointed (`active`): Vibrant 3D claymorphic house with warm clay roof & gloss dot
  */
 export function NavHomeIcon({ size = 22, active = false }: NavCraftIconProps) {
@@ -635,16 +635,16 @@ export function NavHomeIcon({ size = 22, active = false }: NavCraftIconProps) {
         <Path
           d="M5.5,14 L16,5.5 L26.5,14"
           fill="none"
-          stroke="#111827"
-          strokeWidth="2.4"
+          stroke="#000000"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <Path
           d="M8.5,12.2 L8.5,24.2 C8.5,25.5 9.5,26.5 10.8,26.5 L21.2,26.5 C22.5,26.5 23.5,25.5 23.5,24.2 L23.5,12.2"
           fill="none"
-          stroke="#111827"
-          strokeWidth="2.4"
+          stroke="#000000"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -655,8 +655,8 @@ export function NavHomeIcon({ size = 22, active = false }: NavCraftIconProps) {
           height="8.3"
           rx="2.6"
           fill="none"
-          stroke="#111827"
-          strokeWidth="2.2"
+          stroke="#000000"
+          strokeWidth="2.4"
         />
       </Svg>
     );
@@ -690,7 +690,7 @@ export function NavHomeIcon({ size = 22, active = false }: NavCraftIconProps) {
 
 /**
  * Navbar Packs Icon:
- * - Resting (`!active`): Clean skeleton cube with thick black borders (`#111827`)
+ * - Resting (`!active`): Clean skeleton cube with thick pure black borders (`#000000`)
  * - Pointed (`active`): Vibrant 3D claymorphic craft cube in gold/sky/blue
  */
 export function NavPacksIcon({ size = 22, active = false }: NavCraftIconProps) {
@@ -702,8 +702,8 @@ export function NavPacksIcon({ size = 22, active = false }: NavCraftIconProps) {
         <Path
           d="M15.1,5.2 C15.7,4.8 16.3,4.8 16.9,5.2 L25,9.9 C25.6,10.2 26,10.9 26,11.6 L26,20.4 C26,21.1 25.6,21.8 25,22.1 L16.9,26.8 C16.3,27.2 15.7,27.2 15.1,26.8 L7,22.1 C6.4,21.8 6,21.1 6,20.4 L6,11.6 C6,10.9 6.4,10.2 7,9.9 Z"
           fill="none"
-          stroke="#111827"
-          strokeWidth="2.35"
+          stroke="#000000"
+          strokeWidth="2.55"
           strokeLinejoin="round"
         />
         <Line
@@ -711,8 +711,8 @@ export function NavPacksIcon({ size = 22, active = false }: NavCraftIconProps) {
           y1="10.8"
           x2="16"
           y2="16.2"
-          stroke="#111827"
-          strokeWidth="2.2"
+          stroke="#000000"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
         <Line
@@ -720,8 +720,8 @@ export function NavPacksIcon({ size = 22, active = false }: NavCraftIconProps) {
           y1="10.8"
           x2="16"
           y2="16.2"
-          stroke="#111827"
-          strokeWidth="2.2"
+          stroke="#000000"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
         <Line
@@ -729,8 +729,8 @@ export function NavPacksIcon({ size = 22, active = false }: NavCraftIconProps) {
           y1="16.2"
           x2="16"
           y2="26.6"
-          stroke="#111827"
-          strokeWidth="2.2"
+          stroke="#000000"
+          strokeWidth="2.4"
           strokeLinecap="round"
         />
       </Svg>
@@ -772,7 +772,7 @@ export function NavPacksIcon({ size = 22, active = false }: NavCraftIconProps) {
 
 /**
  * Navbar Vault Icon:
- * - Resting (`!active`): Clean skeleton archive box with thick black borders (`#111827`)
+ * - Resting (`!active`): Clean skeleton archive box with thick pure black borders (`#000000`)
  * - Pointed (`active`): Vibrant 3D claymorphic vault box with golden clasp
  */
 export function NavVaultIcon({ size = 22, active = false }: NavCraftIconProps) {
@@ -788,14 +788,14 @@ export function NavVaultIcon({ size = 22, active = false }: NavCraftIconProps) {
           height="5.8"
           rx="2.6"
           fill="none"
-          stroke="#111827"
-          strokeWidth="2.35"
+          stroke="#000000"
+          strokeWidth="2.55"
         />
         <Path
           d="M7.2,11.8 L7.2,23 C7.2,24.7 8.5,26 10.2,26 L21.8,26 C23.5,26 24.8,24.7 24.8,23 L24.8,11.8"
           fill="none"
-          stroke="#111827"
-          strokeWidth="2.35"
+          stroke="#000000"
+          strokeWidth="2.55"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -804,8 +804,8 @@ export function NavVaultIcon({ size = 22, active = false }: NavCraftIconProps) {
           y1="17.2"
           x2="19.5"
           y2="17.2"
-          stroke="#111827"
-          strokeWidth="2.4"
+          stroke="#000000"
+          strokeWidth="2.6"
           strokeLinecap="round"
         />
       </Svg>
@@ -834,7 +834,7 @@ export function NavVaultIcon({ size = 22, active = false }: NavCraftIconProps) {
 
 /**
  * Navbar Setup Icon:
- * - Resting (`!active`): Clean wireframe sliders with thick black borders (`#111827`)
+ * - Resting (`!active`): Clean wireframe sliders with thick pure black borders (`#000000`)
  * - Pointed (`active`): Vibrant 3D claymorphic pill tracks + colorful clay beads
  */
 export function NavSetupIcon({ size = 22, active = false }: NavCraftIconProps) {
@@ -842,19 +842,19 @@ export function NavSetupIcon({ size = 22, active = false }: NavCraftIconProps) {
     return (
       <Svg width={size} height={size} viewBox="0 0 32 32">
         {/* Row 1 */}
-        <Line x1="5.5" y1="9.2" x2="8.2" y2="9.2" stroke="#111827" strokeWidth="2.35" strokeLinecap="round" />
-        <Circle cx="11.8" cy="9.2" r="3.4" fill="none" stroke="#111827" strokeWidth="2.35" />
-        <Line x1="15.4" y1="9.2" x2="26.5" y2="9.2" stroke="#111827" strokeWidth="2.35" strokeLinecap="round" />
+        <Line x1="5.5" y1="9.2" x2="8.2" y2="9.2" stroke="#000000" strokeWidth="2.55" strokeLinecap="round" />
+        <Circle cx="11.8" cy="9.2" r="3.4" fill="none" stroke="#000000" strokeWidth="2.55" />
+        <Line x1="15.4" y1="9.2" x2="26.5" y2="9.2" stroke="#000000" strokeWidth="2.55" strokeLinecap="round" />
 
         {/* Row 2 */}
-        <Line x1="5.5" y1="16.5" x2="16.8" y2="16.5" stroke="#111827" strokeWidth="2.35" strokeLinecap="round" />
-        <Circle cx="20.4" cy="16.5" r="3.4" fill="none" stroke="#111827" strokeWidth="2.35" />
-        <Line x1="24" y1="16.5" x2="26.5" y2="16.5" stroke="#111827" strokeWidth="2.35" strokeLinecap="round" />
+        <Line x1="5.5" y1="16.5" x2="16.8" y2="16.5" stroke="#000000" strokeWidth="2.55" strokeLinecap="round" />
+        <Circle cx="20.4" cy="16.5" r="3.4" fill="none" stroke="#000000" strokeWidth="2.55" />
+        <Line x1="24" y1="16.5" x2="26.5" y2="16.5" stroke="#000000" strokeWidth="2.55" strokeLinecap="round" />
 
         {/* Row 3 */}
-        <Line x1="5.5" y1="23.8" x2="9.4" y2="23.8" stroke="#111827" strokeWidth="2.35" strokeLinecap="round" />
-        <Circle cx="13" cy="23.8" r="3.4" fill="none" stroke="#111827" strokeWidth="2.35" />
-        <Line x1="16.6" y1="23.8" x2="26.5" y2="23.8" stroke="#111827" strokeWidth="2.35" strokeLinecap="round" />
+        <Line x1="5.5" y1="23.8" x2="9.4" y2="23.8" stroke="#000000" strokeWidth="2.55" strokeLinecap="round" />
+        <Circle cx="13" cy="23.8" r="3.4" fill="none" stroke="#000000" strokeWidth="2.55" />
+        <Line x1="16.6" y1="23.8" x2="26.5" y2="23.8" stroke="#000000" strokeWidth="2.55" strokeLinecap="round" />
       </Svg>
     );
   }

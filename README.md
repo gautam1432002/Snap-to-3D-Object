@@ -1,170 +1,345 @@
-# Foldly ✂️ 📐 — Photo-to-3D Papercraft Studio
+<div align="center">
 
-> Turn any real-world photo into a physical, foldable 3D papercraft silhouette with AI background lifting, exact-scale blueprints, and step-by-step assembly guides.
+# Foldly — Photo-to-3D Papercraft Studio
 
----
+<h3>Turn any real-world photo into a crisp, fold-ready 3D papercraft template and millimeter-accurate printable PDF.</h3>
 
-## 🌟 Overview
+<p>
+  <img src="https://img.shields.io/badge/Expo-SDK%2058-0F2238?style=for-the-badge&logo=expo&logoColor=white" alt="Expo SDK 58" />
+  <img src="https://img.shields.io/badge/React%20Native-0.88.1-246BFD?style=for-the-badge&logo=react&logoColor=white" alt="React Native 0.88" />
+  <img src="https://img.shields.io/badge/Reanimated-v4-4FC3FF?style=for-the-badge" alt="Reanimated v4" />
+  <img src="https://img.shields.io/badge/Three.js-r128%20GLSL-111827?style=for-the-badge&logo=threedotjs&logoColor=white" alt="Three.js r128" />
+  <img src="https://img.shields.io/badge/FastAPI-Python-10B981?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/ONNX-rembg%20%2B%20OpenCV-FFB020?style=for-the-badge" alt="rembg + OpenCV" />
+  <img src="https://img.shields.io/badge/Gemini-GenAI%20SDK-FF5A6E?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Google GenAI" />
+</p>
 
-**Foldly** is a full-stack physical crafting studio combining:
-- **FastAPI Python Backend**: Gemini Flash AI subject segmentation, sub-pixel alpha matting, Douglas-Peucker contour polygon extraction, and SQLite project persistence.
-- **Expo / React Native Android App**: Dark-mode Bento grid UI, floating Liquid Glass navigation bar, 6-stage interactive workflow with 360° pan-rotation 3D preview, animated unfold slider, and native 300-DPI exact-scale PDF blueprint generation.
+<p>
+  <a href="#system-architecture">Architecture</a> •
+  <a href="#end-to-end-working-flow">Working Flow</a> •
+  <a href="#tech-stack-breakdown">Tech Stack</a> •
+  <a href="#ui--interaction-engineering">3D Clay UI & Gestures</a> •
+  <a href="#api-reference">API Reference</a> •
+  <a href="#quick-start-windows-powershell">Quick Start</a>
+</p>
 
----
-
-## 🏗️ Architecture & Features
-
-### 1. Six-Stage Interactive Workflow
-1. **📸 Capture**: Take a photo with Android camera or pick from gallery, auto-compressed to 1024px.
-2. **✨ Lift**: Background removal via neural AI + edge polishing and physical metric selection (Height 12–26 cm, Depth 1–8 cm, Wall Edge Color).
-3. **🧊 3D Preview**: Interactive 3D extruded silhouette slab with continuous 360° rotation gesture controls and realistic paper drop shadow.
-4. **📐 Unfold**: Interactive 3D-to-2D unfold scrubber animating the front face, mirrored back, perimeter side strip segments, and fold-out desk stand.
-5. **🖨️ Print**: Exact-scale A4 / US Letter blueprint sheet with a 50 mm physical calibration ruler and one-tap Android PDF printing/sharing embedding crisp Base64 artwork.
-6. **✂️ Build**: 7-step maker checklist with integrated 20-second glue countdown timer, vibration haptics, and celebratory badge unlock.
-
-### 2. Design System
-- **Theme**: Dark aesthetic (`#0A0B10`) with craft cutting-mat jade accents (`#10B981`), amber glue indicators (`#F59E0B`), and vibrant purple badges (`#8B5CF6`).
-- **Floating Liquid Glass Tab Bar**: 4 main tabs (`Studio`, `Creations`, `Badges`, `Guide`) with frosted glass blur.
-- **Bento Card Layouts**: Fluid cards with subtle micro-borders and soft ambient glows.
+</div>
 
 ---
 
-## 📁 Repository Structure
+## Visual Overview
+
+<table>
+  <thead>
+    <tr>
+      <th width="25%" align="center">1. Snap / Packs</th>
+      <th width="25%" align="center">2. Neural Lift</th>
+      <th width="25%" align="center">3. Crisp 3D &amp; Unfold</th>
+      <th width="25%" align="center">4. Millimeter PDF</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">
+        <b>Camera / Gallery / 4 Packs</b><br/>
+        <code>expo-image-picker</code> + <code>ImageManipulator</code> resize (1024px JPEG @ 0.9, Base64)
+      </td>
+      <td align="center">
+        <b>rembg ONNX + OpenCV</b><br/>
+        Alpha matting, CC denoising, halo cleanup, Chaikin contours &amp; Gemini metadata
+      </td>
+      <td align="center">
+        <b>Three.js r128 WebView</b><br/>
+        Non-puffed <code>ExtrudeGeometry</code>, custom GLSL cardstock shader &amp; damped 0–100% unfold
+      </td>
+      <td align="center">
+        <b>300-DPI Exact Blueprints</b><br/>
+        A4 / Letter HTML→PDF with 50 mm scale bar, mirrored back, glue pins &amp; side strip
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## System Architecture
+
+**Foldly** decouples a native **60–120 FPS React Native UI / Three.js WebView client** (`/mobile`) from an asynchronous **FastAPI Computer-Vision & AI pipeline** (`/backend`):
+
+```mermaid
+flowchart LR
+    subgraph Mobile ["Mobile Client (/mobile · Expo SDK 58 · RN 0.88)"]
+        UI["4-Tab Panoramic Shell<br/>Home · Packs · Vault · Setup"]
+        DOCK["UI-Thread Liquid Glass Dock<br/>Gesture.Race(Pan, Tap) + Reanimated"]
+        WF["4-Step Studio (/workflow)"]
+        GL["Three.js r128 WebView<br/>Custom GLSL ShaderMaterial"]
+        PDF["Blueprint PDF Engine<br/>pdfTemplate.ts + expo-print"]
+        STORE["AsyncStorage<br/>Creations · Badges · Stats · API URL"]
+    end
+
+    subgraph Backend ["Vision & AI Backend (/backend · FastAPI + aiosqlite)"]
+        API["REST API Router<br/>routes.py"]
+        BG["Background Task Pipeline<br/>_run_scan_pipeline"]
+        SEG["Segmentation Engine<br/>rembg (u2net ONNX) + GrabCut Fallback"]
+        CON["Contour Extractor<br/>OpenCV findContours + Chaikin + k-means"]
+        AI["Gemini Service<br/>google-genai Fallback Chains"]
+        DB["SQLite + Disk Storage<br/>foldly.db + storage/{project_id}/"]
+    end
+
+    DOCK -->|"Free-drag → Drop-to-trigger"| UI
+    UI --> WF
+    WF -->|"JSON Base64 POST /scan-base64"| API
+    API --> BG
+    BG --> SEG --> CON --> AI --> DB
+    WF -->|"Poll /jobs/{id} → Fetch /assets"| API
+    WF --> GL
+    WF --> PDF
+    WF --> STORE
+```
+
+---
+
+## End-to-End Working Flow
+
+### Stage 1 — Capture & Android-Safe Base64 Encoding (`Step1Snap.tsx`)
+1. The user either launches the camera / gallery via `expo-image-picker` or selects a ready-to-fold vector template from **Craft Packs** (`Crossing`, `Retro Sneaker`, `Fox Sticker`, `Boba Tea Cup` in `mobile/utils/sampleTemplates.ts`).
+2. Real photos pass through `ImageManipulator.manipulateAsync` (`width: 1024`, JPEG quality `0.90`, `base64: true`) in `mobile/app/workflow.tsx`.
+3. Uploading via **JSON Base64** (`POST /api/v1/projects/scan-base64`) instead of multipart `FormData` eliminates Android React Native `Unsupported FormDataPart implementation` crashes.
+
+### Stage 2 — Asynchronous Segmentation, Contour & AI Metadata (`backend/app/api/routes.py`)
+
+```mermaid
+sequenceDiagram
+    participant App as Mobile App (workflow.tsx)
+    participant API as FastAPI Router (routes.py)
+    participant Seg as rembg / OpenCV (segmentation.py)
+    participant Cnt as Contour Service (contour.py)
+    participant AI as Gemini Service (gemini_service.py)
+
+    App->>API: POST /api/v1/projects/scan-base64 (image_base64, X-Device-ID)
+    API-->>App: 202 Accepted { project_id, job_id, status: "queued" }
+
+    loop Poll Progress
+        App->>API: GET /api/v1/jobs/{job_id}
+        API-->>App: { stage, status, progress: 20..100 }
+    end
+
+    Note over API,Seg: Background Task (_run_scan_pipeline)
+    API->>Seg: run_segmentation(original_path) [progress: 20%]
+    Seg-->>API: trimmed.png (1024px) + preview.png (512px) + QualityMetrics
+    API->>Cnt: extract_contour(trimmed.png, "Medium") [progress: 50%]
+    Cnt-->>API: normalized points [{x,y}], perimeter_mm, edge_color_hex
+    API->>AI: get_object_metadata(trimmed_bytes) [progress: 75%]
+    AI-->>API: name, category, complexity, height_cm, colors, ai_source
+
+    App->>API: GET /api/v1/projects/{project_id}/assets
+    API-->>App: Inline trimmed_base64 + contour + edge_color + metrics
+```
+
+*Inside the Python Vision Pipeline:*
+- **Primary & Fallback Segmentation (`segmentation.py`):** Runs `rembg` (`u2net` ONNX runtime); if unavailable or low-confidence, seamlessly falls back to **OpenCV GrabCut + 4-border Euclidean flood-fill**. Post-processing drops connected components `< 0.5%` of image area, applies sigmoid alpha contrast sharpening, removes semi-transparent border halos, and computes `solidity`, Laplacian `sharpness`, `crop_edge_quality`, and `pixel_coverage`.
+- **Vector Contour & Edge Sampling (`contour.py`):** Renders the alpha mask at `256×256`, extracts the outer polygon via `cv2.findContours` + `approxPolyDP` (epsilon tuned to `Easy` / `Medium` / `Hard`), applies 2 rounds of **Chaikin corner-cutting**, computes true physical `perimeter_mm`, and runs **k-means (`k=3`)** along opaque boundary pixels to pick `edge_color_hex`.
+- **AI Enrichment (`gemini_service.py`):** Calls `google-genai` (`gemini-2.5-flash` → `gemini-2.0-flash`) for structured naming/sizing metadata, plus optional **AI Edge Polish** (`/polish`) and **AI Illustrated Sheet** (`/cutout-sheet`) with transparent `"gemini"` / `"fallback"` status reporting.
+
+### Stage 3 — Real-Time GLSL Cardstock 3D Preview & Unfold (`Step3Studio3D.tsx` + `threeHtml.ts`)
+- Renders inside an isolated `react-native-webview` running **Three.js r128** over a daylight circular studio turntable (`disc` + `discRim` + radial contact shadow).
+- Builds a **razor-sharp, non-puffed** 3D papercraft slab (`THREE.ExtrudeGeometry` with `bevelEnabled: false`), `EdgesGeometry` crease lines, mirrored back artwork plane, and toggleable Desk Stand.
+- Uses a custom GLSL **`ShaderMaterial`** featuring:
+  - Mipmap-free anisotropic texture sharpness (`maxAniso`).
+  - Matte cardstock paper fiber micro-grain + subtle vignette.
+  - View-dependent sheen using `abs(dot(normalize(vNormal), normalize(vViewDir)))` so both front and mirrored back faces light vividly with true-to-photo colors.
+- Supports `850 ms` cubic-ease intro swoop, inertia-damped 360° touch rotation, physical height scaling (`12 / 18 / 24 cm`), and a smooth damped **0–100% 3D-to-2D Unfold Scrubber**.
+
+### Stage 4 — Exact-Scale Printable PDF & Android Safe Share (`Step4Print.tsx` + `pdfTemplate.ts` + `pdfExport.ts`)
+1. `buildBlueprintGeometry` computes exact millimeter layouts matching **A4 (`210 × 297 mm`)** or **US Letter (`215.9 × 279.4 mm`)**.
+2. `generatePrintHtml` outputs vector SVG + inline Base64 artwork across 2 (or 3 with Gemini AI Sheet) `@page` sheets:
+   - **Sheet 1 (Model):** 50 mm golden scale verification bar, Front & Mirrored Back cut contours (`#FF5A6E`), 6 numbered blue glue alignment pins (`1..6`), and optional Desk Stand with dashed blue fold line.
+   - **Sheet 2 (Side Depth Strip):** Auto-wrapped perimeter strip segmented into rows matching true `perimeter_mm` and `depth_cm`, complete with trapezoidal pink glue tabs and dashed blue fold scores.
+3. `sharePrintablePdf` in `mobile/utils/pdfExport.ts` prints HTML to PDF via `Print.printToFileAsync`, copies it into `FileSystem.cacheDirectory` via `expo-file-system/legacy` (preventing Android `Not allowed to read file under given URL` errors), and shares cleanly via `Sharing.shareAsync`.
+4. Includes an interactive **5-Step Fold Guide & 20-second Haptic Glue Timer** modal before marking crafts `Built` in `AsyncStorage` (`Craft Vault`).
+
+---
+
+## Tech Stack Breakdown
+
+<table>
+  <thead>
+    <tr>
+      <th width="22%">Layer</th>
+      <th width="34%">Technologies &amp; Libraries</th>
+      <th width="44%">Exact Role in Foldly</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><b>Mobile Core</b></td>
+      <td>Expo SDK 58 (<code>^58.1.0</code>)<br/>React <code>19.3.0</code> · RN <code>0.88.1</code><br/><code>expo-router ~58.0.33</code></td>
+      <td>Cross-platform Android/Web app runtime, typed file-based stack + modal routing (<code>(tabs)/index.tsx</code> &amp; <code>workflow.tsx</code>).</td>
+    </tr>
+    <tr>
+      <td><b>UI Motion &amp; Gestures</b></td>
+      <td><code>react-native-reanimated 4.7.1</code><br/><code>react-native-gesture-handler</code><br/><code>react-native-worklets 0.13.0</code></td>
+      <td>100% native UI-thread animations: navbar drag/drop springs, parallax sky/hills interpolation, Bento press physics, and Step 2 Subject Lift shimmer.</td>
+    </tr>
+    <tr>
+      <td><b>3D &amp; Vector Graphics</b></td>
+      <td><code>three.js r128</code> (WebView + GLSL)<br/><code>react-native-svg 15.16.0</code><br/><code>expo-linear-gradient</code></td>
+      <td>Live 3D extruded cardstock studio with custom GLSL shaders, sculpted 3D claymorphic SVG icons (<code>CraftIcons.tsx</code>), and multi-layer sky/meadow parallax.</td>
+    </tr>
+    <tr>
+      <td><b>Media &amp; PDF Engine</b></td>
+      <td><code>expo-image-picker</code> · <code>expo-image-manipulator</code><br/><code>expo-print</code> · <code>expo-sharing</code> · <code>expo-file-system</code></td>
+      <td>1024px JPEG Base64 capture compression, millimeter-exact A4/Letter HTML blueprint generation, cache-safe Android PDF sharing, and direct printing.</td>
+    </tr>
+    <tr>
+      <td><b>Backend API &amp; DB</b></td>
+      <td><code>fastapi &gt;=0.111</code> · <code>uvicorn</code><br/><code>pydantic-settings</code> · <code>aiosqlite</code><br/><code>tenacity</code> · <code>httpx</code></td>
+      <td>Async REST endpoints, background job state machine, SQLite project persistence (<code>foldly.db</code>), retry-resilient AI calls, and per-project filesystem artifacts.</td>
+    </tr>
+    <tr>
+      <td><b>Computer Vision &amp; AI</b></td>
+      <td><code>rembg &gt;=2.0.57</code> (<code>onnxruntime</code>)<br/><code>opencv-python-headless</code> · <code>Pillow</code> · <code>numpy</code><br/><code>google-genai &gt;=0.7</code></td>
+      <td>Neural background segmentation + GrabCut fallback, alpha decontamination, Chaikin polygon extraction, k-means edge color, and Gemini Flash metadata/image tools.</td>
+    </tr>
+  </tbody>
+</table>
+
+---
+
+## UI & Interaction Engineering
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>3D Claymorphism Design System</h3>
+      <ul>
+        <li><b>4-Layer Clay Icons (<code>CraftIcons.tsx</code>):</b> Every icon combines a soft tinted contact ellipse, off-center <code>RadialGradient</code> matte-clay shading, bottom-right crescent volume, and glossy upper-left specular dot (with sanitized <code>useId()</code> IDs for Android SVG safety).</li>
+        <li><b>Two-Layer Android Elevation (<code>PaperSheet.tsx</code>, <code>CraftButton.tsx</code>):</b> Outer opaque shadow shells (<code>Shadows.hero</code>, <code>card</code>, <code>pill</code>, <code>dock</code>) sit cleanly outside clipped gradient cushions (<code>overflow: 'hidden'</code>) with uniform borders and zero stray hairlines.</li>
+        <li><b>Hardware-Cached Parallax (<code>CuttingMatBackground.tsx</code>):</b> Crossfades 4 page sky gradients while translating puffy clay clouds (<code>0.22x</code>) and sunlit rolling mint hills (<code>0.45x</code> / <code>0.75x</code>) with <code>renderToHardwareTextureAndroid</code>.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>UI-Thread Liquid Glass Navbar</h3>
+      <ul>
+        <li><b>Locked Panoramic Pager (<code>(tabs)/index.tsx</code>):</b> <code>scrollEnabled={false}</code> prevents accidental mid-screen swiping across the 4 memoized views (<code>Home</code>, <code>Packs</code>, <code>Vault</code>, <code>Setup</code>).</li>
+        <li><b>Skeleton-to-Clay Crossfade:</b> Resting navbar icons render as crisp skeleton outlines with thick pure-black borders (<code>#000000</code>), smoothly crossfading into full-color 3D clay glyphs + active-only labels when pointed.</li>
+        <li><b>Free-Drag → Drop-to-Trigger (<code>GlassTabBar.tsx</code>):</b> Powered by <code>Gesture.Race(Pan, Tap)</code>. Dragging stretches and glides only the dark liquid pointer on the UI thread with selection haptics; releasing snaps the pointer and smoothly glides the active page and panoramic hills together.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+## API Reference
+
+<details open>
+<summary><b>FastAPI Endpoints (<code>backend/app/api/routes.py</code>)</b></summary>
+
+| Method | Endpoint | Purpose | Payload / Response |
+|---|---|---|---|
+| `GET` | `/health` | Live server connectivity check | `{ "status": "ok", "timestamp": "..." }` |
+| `POST` | `/api/v1/projects/scan` | Multipart image upload (tests / web) | `file` + `X-Device-ID` → `202` `{ project_id, job_id }` |
+| `POST` | `/api/v1/projects/scan-base64` | **Primary Android JSON scan upload** | `{ image_base64, filename, mime_type }` → `202` `{ project_id, job_id }` |
+| `GET` | `/api/v1/jobs/{job_id}` | Background pipeline progress polling | `{ stage, status, progress: 0..100, error }` |
+| `GET` | `/api/v1/projects/{id}/assets` | Full-res Base64 cutout + contour bundle | Inline `trimmed_base64`, `contour`, `perimeter_mm`, `edge_color`, `ai_source` |
+| `POST` | `/api/v1/projects/{id}/polish` | Gemini AI edge healing &amp; refinement | Returns `polished_base64`, updated `contour`, `ai_source` |
+| `POST` | `/api/v1/projects/{id}/cutout-sheet` | Gemini AI printable illustration sheet | Returns `sheet_base64`, `ai_source`, `ai_warning` |
+| `POST` | `/api/v1/projects/{id}/mask` | Alpha touch-up mask replacement | `mask` PNG upload → updates `trimmed.png` + contour |
+| `GET` / `DELETE` | `/api/v1/projects` · `/{id}` | Device-scoped project CRUD | `X-Device-ID` header filter &amp; cleanup |
+
+</details>
+
+---
+
+## Repository Structure
 
 ```text
 foldly-app/
-├── backend/                       # FastAPI Python Backend
+├── backend/                               # FastAPI Python Vision & AI Server
 │   ├── app/
-│   │   ├── api/routes.py          # REST API (upload, jobs, polish, cutout-sheet)
-│   │   ├── core/config.py         # Environment settings & CORS
-│   │   ├── db/database.py         # SQLite engine & database schema
-│   │   ├── models/schemas.py      # Pydantic schemas & enums
-│   │   ├── services/              # Gemini AI, segmentation & contour extraction
-│   │   └── main.py                # Application entrypoint
-│   ├── tests/                     # Pytest test suite (100% passing)
-│   ├── requirements.txt           # Python dependencies
-│   └── .env.example               # Backend configuration template
+│   │   ├── api/routes.py                  # REST endpoints (scan-base64, jobs, assets, polish, sheet)
+│   │   ├── core/config.py                 # Pydantic settings, CORS, upload limits, model config
+│   │   ├── db/database.py                 # aiosqlite schema & async project/job repositories
+│   │   ├── models/schemas.py              # Pydantic DTOs (Base64ScanRequest, ProjectAssetsResponse, etc.)
+│   │   ├── services/
+│   │   │   ├── segmentation.py            # rembg (u2net) + OpenCV GrabCut + alpha decontamination
+│   │   │   ├── contour.py                 # 256px findContours + Chaikin smoothing + k-means edge color
+│   │   │   └── gemini_service.py          # google-genai SDK chains with explicit fallback tracking
+│   │   └── main.py                        # FastAPI lifespan, storage init & CORS setup
+│   ├── tests/                             # Pytest suite (health, upload validation, contour, gemini mock)
+│   └── requirements.txt
 │
-├── mobile/                        # Expo React Native App (SDK 58 / React Native 0.88 / React 19)
-│   ├── app/
-│   │   ├── (tabs)/                # Studio, Creations, Badges, Guide
-│   │   ├── _layout.tsx            # Root layout & modal navigation
-│   │   └── workflow.tsx           # State coordinator for 6-stage workflow
-│   ├── components/
-│   │   ├── workflow/              # Modular stage components (Stage 1 to 6)
-│   │   ├── BentoCard.tsx          # Reusable dark Bento container
-│   │   ├── FeedbackBanner.tsx     # Connection & status alerts
-│   │   └── GlassTabBar.tsx        # Floating liquid glass tab bar
-│   ├── utils/
-│   │   └── pdfTemplate.ts         # 300-DPI exact-scale HTML-to-PDF template
-│   ├── constants/theme.ts         # Centralized design tokens & typography
-│   ├── services/
-│   │   ├── api.ts                 # API client, 90s polling & base64 converter
-│   │   └── storage.ts             # AsyncStorage persistent storage & badges
-│   ├── eas.json                   # EAS build profiles (APK & App Bundle)
-│   ├── package.json               # Mobile dependencies
-│   └── .env.example               # Mobile API URL template
-│
-├── docs/
-│   └── PROJECT_SPEC.md            # Comprehensive system specification
-└── reference/
-    └── master_foldly_photo_to_3d_paper_craft_studio.html # Reference design
+└── mobile/                                # Expo SDK 58 / React Native 0.88 Client
+    ├── app/
+    │   ├── _layout.tsx                    # GestureHandlerRootView + SafeAreaProvider + Root Stack
+    │   ├── (tabs)/
+    │   │   ├── _layout.tsx                # Tab shell hiding default bar
+    │   │   └── index.tsx                  # Locked 4-page panoramic Animated.ScrollView coordinator
+    │   └── workflow.tsx                   # 4-Step Studio state machine (Snap → Cutout → 3D → PDF)
+    ├── components/
+    │   ├── CraftIcons.tsx                 # 3D Claymorphism SVG icons + black-skeleton/clay navbar glyphs
+    │   ├── GlassTabBar.tsx                # UI-thread Gesture.Race(Pan, Tap) dock + black Clay Camera Orb
+    │   ├── CuttingMatBackground.tsx       # Crossfading 4-page sky + puffy clay clouds & rolling hills
+    │   ├── PaperSheet.tsx                 # Two-layer elevated clay cushion card
+    │   ├── CraftButton.tsx                # Spring-physics matte clay pill CTA buttons
+    │   ├── CraftSlider.tsx                # Unfold / size scrubber
+    │   ├── ServerUrlModal.tsx             # Runtime FastAPI IPv4 URL tester modal
+    │   ├── tabs/                          # Memoized HomeTabView, PacksTabView, VaultTabView, SetupTabView
+    │   └── workflow/                      # Step1Snap, Step2Cutout, Step3Studio3D, Step4Print
+    ├── services/
+    │   ├── api.ts                         # JSON Base64 uploader, 90s job poller & URL override manager
+    │   └── storage.ts                     # AsyncStorage creations Vault, stats & Maker Badges
+    ├── utils/
+    │   ├── threeHtml.ts                   # Three.js r128 WebView + custom GLSL cardstock ShaderMaterial
+    │   ├── pdfTemplate.ts                 # Millimeter-accurate A4/Letter SVG + HTML blueprint generator
+    │   ├── pdfExport.ts                   # expo-print + legacy FileSystem cache copy + Sharing bridge
+    │   └── sampleTemplates.ts             # Crossing, Retro Sneaker, Fox Sticker & Boba packs
+    └── constants/theme.ts                 # Sunlit palette, Shadows presets, Spacing & Typography
 ```
 
 ---
 
-## 🚀 Quick Start (Windows PowerShell)
+## Quick Start (Windows PowerShell)
 
-### Step 1: Start the Backend Server
-
+### 1. Start the FastAPI Backend
 ```powershell
-# Navigate to backend directory
 cd C:\Users\hp\Desktop\foldly-app\backend
-
-# Activate the existing virtual environment
 .\.venv\Scripts\Activate.ps1
 
-# (Optional) Set your Gemini API key in .env if not already done:
-# Set-Content -Path .env -Value "GEMINI_API_KEY=your_key_here"
-
-# Run backend tests to verify health
+# Optional: configure GEMINI_API_KEY in backend\.env for AI naming/polish/sheets
+# Run backend test suite
 python -m pytest tests -v
 
-# Start FastAPI development server (accessible over your local Wi-Fi)
+# Launch LAN-accessible FastAPI server
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
----
-
-### Step 2: Configure Mobile API Endpoint
-
-Find your PC's local Wi-Fi IP address:
+### 2. Configure Mobile API URL & Launch Expo
 ```powershell
+# Find your PC's Wi-Fi IPv4 address
 ipconfig | Select-String "IPv4"
-# Example output: 192.168.1.5
-```
 
-Set the IP inside `mobile/.env`:
-```powershell
 cd C:\Users\hp\Desktop\foldly-app\mobile
 Set-Content -Path .env -Value "EXPO_PUBLIC_API_URL=http://192.168.1.5:8000"
-```
 
----
-
-### Step 3: Run Mobile on Android (Expo Go) or Web
-
-```powershell
-cd C:\Users\hp\Desktop\foldly-app\mobile
-
-# 1. Clear any conflicting node options
 Remove-Item env:NODE_OPTIONS -ErrorAction SilentlyContinue
-
-# 2. Launch Expo Bundler with a clean cache
 npx expo start -c
 ```
-
-- **To run in your PC's Web Browser:** Press **`w`** (opens `http://localhost:8081`).
-- **To run on your Android Phone:**
-  1. Open the **Expo Go** app on your phone.
-  2. Scan the QR code in the terminal.
-  3. *Note:* If your phone and PC are on separate networks or your router has AP isolation, start Expo with tunneling:
-     ```powershell
-     npx expo start --tunnel -c
-     ```
+> **Tip:** You can also change and live-test the backend server IP directly inside the mobile app under **Setup → Backend Vision Server URL** (or the top-right **Server** button on Home).
 
 ---
 
-### Step 4: Build a Standalone Android `.apk` with EAS
+## Verification Commands
 
-To generate an installable Android APK that runs independently without Expo Go:
-
-```powershell
-cd C:\Users\hp\Desktop\foldly-app\mobile
-
-# 1. Install EAS CLI globally (if not installed)
-npm install -g eas-cli
-
-# 2. Log in to your Expo account
-eas login
-
-# 3. Build standalone APK using the preview profile configured in eas.json
-eas build --platform android --profile preview
-```
-
----
-
-## 🧪 Verification & Health Checks
-
-| Check | Target | Command |
+| Check | Command | Purpose |
 |---|---|---|
-| **Backend Unit Tests** | 7 tests pass (0 warnings) | `cd backend && python -m pytest tests -v` |
-| **Backend Health API** | HTTP 200 `{"status":"ok"}` | `curl http://localhost:8000/health` |
-| **Mobile Config Doctor** | 18/18 checks pass | `cd mobile && npx expo-doctor` |
-| **Mobile TypeScript** | 0 compile errors | `cd mobile && npx tsc --noEmit` |
-| **Public Config Export**| Validated schema | `cd mobile && npx expo config --type public` |
+| **Mobile TypeScript** | `cd mobile && npx tsc --noEmit` | Validates strict TypeScript compilation across screens, gestures & SVG components |
+| **Android Metro Bundle** | `cd mobile && npx expo export --platform android --output-dir .tmp-bundle-check` | Verifies full Hermes Android JS/HBC bundling (`react-native-reanimated`, `gesture-handler`, `svg`) |
+| **Backend Pytest Suite** | `cd backend && python -m pytest tests -v` | Exercises upload validation, contour extraction, Gemini mocks & fallback assets |
 
 ---
 
-## 📜 License
-MIT License. Built with ❤️ for makers and crafters.
+<div align="center">
+  <sub><b>Foldly</b> • Photo-to-3D Papercraft Studio · Built with FastAPI, ONNX, OpenCV, Three.js GLSL &amp; Expo SDK 58</sub>
+</div>
