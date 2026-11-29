@@ -22,18 +22,18 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import {
-  Server,
-  ArrowRight,
-  Sparkles,
-  Scissors,
-  Box,
-  Flame,
-  Printer,
-} from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
+import {
+  MakerBadgeIcon,
+  ScissorsLiftIcon,
+  OrigamiCubeIcon,
+  StreakFlameIcon,
+  PrintSheetIcon,
+  ServerNodeIcon,
+} from '../CraftIcons';
 import { CreationItem, UserStats } from '../../services/storage';
 import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 
@@ -67,7 +67,7 @@ const FEATURE_BENTOS: BentoItem[] = [
     sub: 'Auto Cutout',
     tint: '#E0F2FE',
     action: 'scan',
-    icon: <Scissors size={20} color={Colors.fold} strokeWidth={2.3} />,
+    icon: <ScissorsLiftIcon size={25} />,
   },
   {
     id: 'crisp',
@@ -75,7 +75,7 @@ const FEATURE_BENTOS: BentoItem[] = [
     sub: 'Live Unfold',
     tint: '#FEF3C7',
     action: 'packs',
-    icon: <Box size={20} color="#D97706" strokeWidth={2.3} />,
+    icon: <OrigamiCubeIcon size={25} />,
   },
   {
     id: 'pdf',
@@ -83,7 +83,7 @@ const FEATURE_BENTOS: BentoItem[] = [
     sub: '1:1 A4 Scale',
     tint: '#DCFCE7',
     action: 'packs',
-    icon: <Printer size={20} color="#10B981" strokeWidth={2.3} />,
+    icon: <PrintSheetIcon size={25} />,
   },
 ];
 
@@ -207,7 +207,7 @@ export const HomeTabView = React.memo(function HomeTabView({
       <View style={styles.headerRow}>
         <View style={styles.greetingLeft}>
           <View style={styles.avatarCircle}>
-            <Sparkles size={21} color={Colors.white} strokeWidth={2.3} />
+            <MakerBadgeIcon size={28} />
           </View>
           <View>
             <Text style={styles.greetingTitle}>Hey, Maker!</Text>
@@ -221,7 +221,7 @@ export const HomeTabView = React.memo(function HomeTabView({
           style={styles.serverCircleBtn}
           accessibilityLabel="Server Status"
         >
-          <Server size={18} color={Colors.ink} strokeWidth={2.2} />
+          <ServerNodeIcon size={21} />
           <View
             style={[
               styles.liveDot,
@@ -238,7 +238,7 @@ export const HomeTabView = React.memo(function HomeTabView({
         </TouchableOpacity>
       </View>
 
-      {/* Royal-Blue Hero Goal Card (Clean gradient, zero stray hairlines) */}
+      {/* Royal-Blue Hero Goal Card */}
       <View style={styles.heroOuterShadow}>
         <LinearGradient
           colors={[Colors.heroBlueStart, Colors.heroBlueEnd]}
@@ -249,7 +249,9 @@ export const HomeTabView = React.memo(function HomeTabView({
           <View style={styles.heroTopRow}>
             <View style={{ flex: 1 }}>
               <View style={styles.heroKickerRow}>
-                <Scissors size={13} color="#FFFFFF" strokeWidth={2.4} />
+                <View style={styles.kickerIconBadge}>
+                  <ScissorsLiftIcon size={15} />
+                </View>
                 <Text style={styles.heroOverline}>Weekly Craft Goal</Text>
               </View>
               <Text style={styles.heroCount}>
@@ -282,7 +284,7 @@ export const HomeTabView = React.memo(function HomeTabView({
                 />
               </Svg>
               <View style={styles.ringCenterIcon}>
-                <Box size={22} color="#FFFFFF" strokeWidth={2.2} />
+                <OrigamiCubeIcon size={28} />
               </View>
               <View style={styles.pctBadge}>
                 <Text style={styles.pctBadgeText}>{goalPct}%</Text>
@@ -292,15 +294,15 @@ export const HomeTabView = React.memo(function HomeTabView({
 
           <View style={styles.heroPillsRow}>
             <View style={styles.heroPill}>
-              <Scissors size={12} color={Colors.fold} strokeWidth={2.4} />
+              <ScissorsLiftIcon size={14} />
               <Text style={styles.heroPillText}>{liftedCount} Lifted</Text>
             </View>
             <View style={styles.heroPill}>
-              <Box size={12} color="#0891B2" strokeWidth={2.4} />
+              <OrigamiCubeIcon size={14} />
               <Text style={styles.heroPillText}>{builtCount} Built</Text>
             </View>
             <View style={styles.heroPill}>
-              <Flame size={12} color="#F97316" strokeWidth={2.4} />
+              <StreakFlameIcon size={14} />
               <Text style={styles.heroPillText}>{streakDays}d Streak</Text>
             </View>
           </View>
@@ -334,7 +336,7 @@ export const HomeTabView = React.memo(function HomeTabView({
             ) : latestTpl ? (
               <SvgXml xml={latestTpl.svgMarkup} width={52} height={52} />
             ) : (
-              <Scissors size={22} color={Colors.fold} strokeWidth={2.3} />
+              <ScissorsLiftIcon size={28} />
             )}
           </View>
 
@@ -491,8 +493,8 @@ const styles = StyleSheet.create({
   },
   liveDot: {
     position: 'absolute',
-    top: 8,
-    right: 8,
+    top: 7,
+    right: 7,
     width: 9,
     height: 9,
     borderRadius: 4.5,
@@ -521,17 +523,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  kickerIconBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   heroOverline: {
     fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.94)',
+    color: 'rgba(255,255,255,0.95)',
   },
   heroCount: {
     fontSize: 38,
     fontWeight: '900',
     color: Colors.white,
     lineHeight: 42,
-    marginTop: 4,
+    marginTop: 5,
   },
   heroTotal: {
     fontSize: 22,
@@ -553,7 +563,7 @@ const styles = StyleSheet.create({
   },
   ringCenterIcon: {
     position: 'absolute',
-    top: 32,
+    top: 29,
   },
   pctBadge: {
     position: 'absolute',
@@ -701,9 +711,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bentoBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 7,

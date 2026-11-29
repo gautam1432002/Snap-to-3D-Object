@@ -6,6 +6,7 @@ import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
 import { CraftSlider } from '../CraftSlider';
+import { PrintSheetIcon } from '../CraftIcons';
 import { ContourPoint } from '../../utils/sampleTemplates';
 import { buildStudio3DHtml } from '../../utils/threeHtml';
 
@@ -180,6 +181,7 @@ export function Step3Studio3D({
       <CraftButton
         title="Printable PDF"
         variant="primary"
+        icon={<PrintSheetIcon size={19} />}
         onPress={onNext}
       />
 

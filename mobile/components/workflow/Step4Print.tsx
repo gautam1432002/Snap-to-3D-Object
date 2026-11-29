@@ -30,6 +30,7 @@ import {
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
+import { PrintSheetIcon, MakerBadgeIcon, RibbonBadgeIcon } from '../CraftIcons';
 import { ContourPoint, SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 import { buildBlueprintGeometry } from '../../utils/pdfTemplate';
 
@@ -386,7 +387,7 @@ export function Step4Print({
           variant="soft"
           small
           loading={isPrinting}
-          icon={<Printer size={15} color={Colors.ink} strokeWidth={2.3} />}
+          icon={<PrintSheetIcon size={17} />}
           onPress={onPrint}
           style={{ flex: 1 }}
         />
@@ -395,7 +396,7 @@ export function Step4Print({
           variant="soft"
           small
           loading={isGeneratingSheet}
-          icon={<Sparkles size={15} color={Colors.fold} strokeWidth={2.3} />}
+          icon={<MakerBadgeIcon size={17} />}
           onPress={() => {
             onGenerateAiSheet();
             setSheetIdx(2);
@@ -417,7 +418,7 @@ export function Step4Print({
           title="Fold Guide & 20s Glue Timer"
           variant="teal"
           small
-          icon={<ClipboardList size={15} color={Colors.white} strokeWidth={2.3} />}
+          icon={<RibbonBadgeIcon size={17} />}
           onPress={() => setGuideOpen(true)}
           style={{ flex: 1.65 }}
         />
@@ -433,7 +434,7 @@ export function Step4Print({
           <PaperSheet style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <View style={styles.modalTitleRow}>
-                <ClipboardList size={18} color={Colors.fold} strokeWidth={2.3} />
+                <RibbonBadgeIcon size={20} />
                 <Text style={styles.modalTitle}>Fold Guide & Glue Timer</Text>
               </View>
               <TouchableOpacity onPress={() => setGuideOpen(false)} style={styles.modalCloseBtn}>

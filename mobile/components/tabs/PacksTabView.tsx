@@ -16,9 +16,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { ArrowRight, Clock, Ruler, Lightbulb, Scissors } from 'lucide-react-native';
+import { ArrowRight, Clock, Ruler } from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
+import { MakerBadgeIcon, ScissorsLiftIcon } from '../CraftIcons';
 import { SAMPLE_TEMPLATES, SampleTemplate } from '../../utils/sampleTemplates';
 
 const PACK_LIST: SampleTemplate[] = [
@@ -107,7 +108,7 @@ function PackTemplateCard({
             </View>
 
             <View style={styles.tipBox}>
-              <Lightbulb size={14} color={Colors.fold} strokeWidth={2.3} />
+              <MakerBadgeIcon size={18} />
               <Text style={styles.tipText} numberOfLines={2}>
                 {tpl.buildTip}
               </Text>
@@ -173,7 +174,7 @@ export const PacksTabView = React.memo(function PacksTabView() {
 
       <PaperSheet style={styles.craftNote}>
         <View style={styles.noteTitleRow}>
-          <Scissors size={14} color={Colors.ink} strokeWidth={2.3} />
+          <ScissorsLiftIcon size={18} />
           <Text style={styles.craftNoteTitle}>Paper & Folding Tip</Text>
         </View>
         <Text style={styles.craftNoteText}>
@@ -342,7 +343,7 @@ const styles = StyleSheet.create({
   noteTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
   },
   craftNoteTitle: {
     fontSize: 13.5,

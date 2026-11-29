@@ -28,6 +28,7 @@ import {
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
+import { OrigamiCubeIcon, RibbonBadgeIcon, ServerNodeIcon } from '../CraftIcons';
 import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 
 interface Step2CutoutProps {
@@ -186,7 +187,7 @@ export function Step2Cutout({
               title="Edit Server IP"
               variant="soft"
               small
-              icon={<Settings size={14} color={Colors.ink} strokeWidth={2.3} />}
+              icon={<ServerNodeIcon size={16} />}
               onPress={onEditServerUrl}
               style={{ flex: 1 }}
             />
@@ -217,6 +218,7 @@ export function Step2Cutout({
       <CraftButton
         title="Preview in Crisp 3D"
         variant="primary"
+        icon={<OrigamiCubeIcon size={19} />}
         disabled={isProcessingUpload || !!uploadError}
         onPress={onNext}
       />
@@ -236,7 +238,7 @@ export function Step2Cutout({
             variant="soft"
             small
             loading={isPolishing}
-            icon={<Sparkles size={14} color={Colors.fold} strokeWidth={2.3} />}
+            icon={<RibbonBadgeIcon size={16} />}
             onPress={onPolish}
             style={{ flex: 1.3 }}
           />

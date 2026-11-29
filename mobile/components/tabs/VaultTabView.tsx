@@ -12,16 +12,16 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
-import {
-  Trash2,
-  Package,
-  CheckCircle2,
-  FileText,
-  Scissors,
-} from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
+import {
+  OrigamiCubeIcon,
+  RibbonBadgeIcon,
+  PrintSheetIcon,
+  ScissorsLiftIcon,
+} from '../CraftIcons';
 import { CreationItem } from '../../services/storage';
 import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 
@@ -77,15 +77,15 @@ export const VaultTabView = React.memo(function VaultTabView({
 
         <View style={styles.summaryRow}>
           <View style={styles.summaryPill}>
-            <Package size={13} color={Colors.fold} strokeWidth={2.3} />
+            <OrigamiCubeIcon size={15} />
             <Text style={styles.summaryText}>{creations.length} Saved</Text>
           </View>
           <View style={styles.summaryPill}>
-            <CheckCircle2 size={13} color="#16A34A" strokeWidth={2.3} />
+            <RibbonBadgeIcon size={15} />
             <Text style={styles.summaryText}>{builtCount} Built</Text>
           </View>
           <View style={styles.summaryPill}>
-            <FileText size={13} color={Colors.muted} strokeWidth={2.3} />
+            <PrintSheetIcon size={15} />
             <Text style={styles.summaryText}>{paperPref}</Text>
           </View>
         </View>
@@ -93,7 +93,7 @@ export const VaultTabView = React.memo(function VaultTabView({
         {creations.length === 0 ? (
           <PaperSheet elevated style={styles.emptyCard}>
             <View style={styles.emptyBadge}>
-              <Scissors size={30} color={Colors.fold} strokeWidth={2.2} />
+              <ScissorsLiftIcon size={34} />
             </View>
             <Text style={styles.emptyTitle}>Your Craft Vault is empty</Text>
             <Text style={styles.emptyDesc}>
@@ -143,7 +143,7 @@ export const VaultTabView = React.memo(function VaultTabView({
                         ) : tpl ? (
                           <SvgXml xml={tpl.svgMarkup} width={84} height={84} />
                         ) : (
-                          <Scissors size={30} color={Colors.fold} strokeWidth={2.2} />
+                          <ScissorsLiftIcon size={34} />
                         )}
                       </View>
 
@@ -260,8 +260,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   emptyBadge: {
-    width: 64,
-    height: 64,
+    width: 66,
+    height: 66,
     borderRadius: 22,
     backgroundColor: Colors.softSky,
     alignItems: 'center',

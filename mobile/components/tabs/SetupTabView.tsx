@@ -8,17 +8,17 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  Plug,
-  FileText,
-  Trophy,
-  Scissors,
-  Box,
-  Printer,
-} from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
+import {
+  ServerNodeIcon,
+  PrintSheetIcon,
+  TrophyCraftIcon,
+  ScissorsLiftIcon,
+  OrigamiCubeIcon,
+  RibbonBadgeIcon,
+} from '../CraftIcons';
 import {
   checkBackendHealth,
   getEnvDefaultApiUrl,
@@ -113,30 +113,22 @@ export const SetupTabView = React.memo(function SetupTabView({
     {
       key: 'firstCutout' as const,
       title: 'Subject Lifter',
-      renderIcon: (unlocked: boolean) => (
-        <Scissors size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
-      ),
+      icon: <ScissorsLiftIcon size={28} />,
     },
     {
       key: 'crisp3d' as const,
       title: 'Crisp 3D',
-      renderIcon: (unlocked: boolean) => (
-        <Box size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
-      ),
+      icon: <OrigamiCubeIcon size={28} />,
     },
     {
       key: 'printer' as const,
       title: 'Print Master',
-      renderIcon: (unlocked: boolean) => (
-        <Printer size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
-      ),
+      icon: <PrintSheetIcon size={28} />,
     },
     {
       key: 'masterFolder' as const,
       title: 'Master Folder',
-      renderIcon: (unlocked: boolean) => (
-        <Trophy size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
-      ),
+      icon: <TrophyCraftIcon size={28} />,
     },
   ];
   const unlockedCount = BADGE_DEFS.filter((b) => badges[b.key]).length;
@@ -157,7 +149,7 @@ export const SetupTabView = React.memo(function SetupTabView({
 
       <PaperSheet elevated style={styles.card}>
         <View style={styles.headingRow}>
-          <Plug size={16} color={Colors.fold} strokeWidth={2.3} />
+          <ServerNodeIcon size={20} />
           <Text style={styles.cardHeading}>Backend Vision Server URL</Text>
         </View>
         <Text style={styles.cardSub}>
@@ -197,7 +189,7 @@ export const SetupTabView = React.memo(function SetupTabView({
       <PaperSheet elevated style={styles.paperRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.headingRow}>
-            <FileText size={16} color={Colors.fold} strokeWidth={2.3} />
+            <PrintSheetIcon size={20} />
             <Text style={styles.cardHeading}>Paper Format</Text>
           </View>
           <Text style={styles.cardSub}>Scale for exported PDF sheets</Text>
@@ -223,7 +215,7 @@ export const SetupTabView = React.memo(function SetupTabView({
       <PaperSheet elevated style={styles.card}>
         <View style={styles.statsHead}>
           <View style={styles.headingRow}>
-            <Trophy size={16} color={Colors.goldDeep} strokeWidth={2.3} />
+            <RibbonBadgeIcon size={20} />
             <Text style={styles.cardHeading}>Maker Badges</Text>
           </View>
           <View style={styles.countPill}>
@@ -242,7 +234,7 @@ export const SetupTabView = React.memo(function SetupTabView({
                 key={b.key}
                 style={[styles.badgeItem, unlocked && styles.badgeUnlocked]}
               >
-                <View style={styles.badgeIconWrap}>{b.renderIcon(unlocked)}</View>
+                <View style={styles.badgeIconWrap}>{b.icon}</View>
                 <Text style={styles.badgeTitle}>{b.title}</Text>
               </View>
             );

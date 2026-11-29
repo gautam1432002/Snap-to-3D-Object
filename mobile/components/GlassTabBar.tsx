@@ -1,17 +1,18 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import {
   View,
   StyleSheet,
-  PanResponder,
   Pressable,
   LayoutChangeEvent,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
   interpolate,
+  runOnJS,
   SharedValue,
   useAnimatedStyle,
   useDerivedValue,
@@ -19,46 +20,47 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import {
-  Home,
-  Package,
-  Archive,
-  SlidersHorizontal,
-  Camera,
-} from 'lucide-react-native';
+import { Camera } from 'lucide-react-native';
 import { Colors, Shadows } from '../constants/theme';
+import {
+  NavHomeIcon,
+  NavPacksIcon,
+  NavVaultIcon,
+  NavSetupIcon,
+} from './CraftIcons';
 
 export interface DockTabConfig {
   key: 'home' | 'packs' | 'vault' | 'setup';
   label: string;
-  renderIcon: (color: string) => React.ReactNode;
+  renderIcon: (active: boolean) => React.ReactNode;
 }
 
 export const DOCK_TABS: DockTabConfig[] = [
   {
     key: 'home',
     label: 'Home',
-    renderIcon: (c) => <Home size={19} color={c} strokeWidth={2.35} />,
+    renderIcon: (active) => <NavHomeIcon size={21} active={active} />,
   },
   {
     key: 'packs',
     label: 'Packs',
-    renderIcon: (c) => <Package size={19} color={c} strokeWidth={2.35} />,
+    renderIcon: (active) => <NavPacksIcon size={21} active={active} />,
   },
   {
     key: 'vault',
     label: 'Vault',
-    renderIcon: (c) => <Archive size={19} color={c} strokeWidth={2.35} />,
+    renderIcon: (active) => <NavVaultIcon size={21} active={active} />,
   },
   {
     key: 'setup',
     label: 'Setup',
-    renderIcon: (c) => <SlidersHorizontal size={19} color={c} strokeWidth={2.35} />,
+    renderIcon: (active) => <NavSetupIcon size={21} active={active} />,
   },
 ];
 
-const DROP_SPRING = { damping: 16, stiffness: 210, mass: 0.75 };
-const LIFT_SPRING = { damping: 14, stiffness: 260 };
+const TAB_COUNT = DOCK_TABS.length;
+const DROP_SPRING = { damping: 18, stiffness: 320, mass: 0.65 };
+const LIFT_SPRING = { damping: 14, stiffness: 280 };
 
 function clamp(val: number, min: number, max: number): number {
   'worklet';
@@ -84,7 +86,7 @@ function LiquidTabSlot({
     return {
       transform: [
         { translateY: interpolate(p, [0, 1], [0, -3.5], Extrapolation.CLAMP) },
-        { scale: interpolate(p, [0, 1], [1, 1.04], Extrapolation.CLAMP) },
+        { scale: interpolate(p, [0, 1], [1, 1.05], Extrapolation.CLAMP) },
       ],
     };
   });
@@ -109,17 +111,20 @@ function LiquidTabSlot({
   });
 
   return (
-    <View style={styles.tabSlot}>
-      <Animated.View style={[styles.iconStack, iconWrapStyle]}>
-        <Animated.View style={[styles.iconLayer, inactiveIconOpacity]}>
-          {tab.renderIcon('#475569')}
+    <View style={styles.tabSlot} pointerEvents="none">
+      <Animated.View style={[styles.iconStack, iconWrapStyle]} pointerEvents="none">
+        <Animated.View style={[styles.iconLayer, inactiveIconOpacity]} pointerEvents="none">
+          {tab.renderIcon(false)}
         </Animated.View>
-        <Animated.View style={[styles.iconLayer, activeIconOpacity]}>
-          {tab.renderIcon(Colors.white)}
+        <Animated.View style={[styles.iconLayer, activeIconOpacity]} pointerEvents="none">
+          {tab.renderIcon(true)}
         </Animated.View>
       </Animated.View>
 
-      <Animated.Text numberOfLines={1} style={[styles.activeOnlyLabel, labelStyle]}>
+      <Animated.Text
+        numberOfLines={1}
+        style={[styles.activeOnlyLabel, labelStyle]}
+      >
         {tab.label}
       </Animated.Text>
     </View>
@@ -138,10 +143,10 @@ export interface GlassTabBarProps {
 }
 
 /**
- * True iOS Free-Drag → Drop-to-Navigate Liquid Glass Dock + Black Circular Camera Orb:
- * - Non-blocking bottom atmospheric scrim + multi-layer drop-shadow halo behind dock & orb
- * - Zero stray hairline views or mismatched per-side borders on Android
- * - Dragging moves ONLY the dark pointer freely; dropping glides to the selected page
+ * Native UI-Thread Free-Drag → Drop-to-Navigate Liquid Glass Dock + Black Circular Camera Orb:
+ * - Powered by `react-native-gesture-handler` (`Gesture.Race(panGesture, tapGesture)`) + Reanimated UI worklets
+ * - Zero JS-thread drag lag or child-view `locationX` coordinate jumps
+ * - Duotone graphical SVG nav icons (`CraftIcons.tsx`) inside a deeply shadowed frosted white pill
  */
 export function GlassTabBar({
   scrollProgress,
@@ -152,136 +157,153 @@ export function GlassTabBar({
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const [rowWidth, setRowWidth] = useState(0);
-  const rowWidthRef = useRef(0);
-  const grantXRef = useRef(0);
-  const hasDraggedRef = useRef(false);
-  const lastHapticIdxRef = useRef(-1);
-
   const onSelectTabRef = useRef(onSelectTab);
   onSelectTabRef.current = onSelectTab;
 
-  const pointerProgressSV = useSharedValue(0);
+  const barWidthSV = useSharedValue(0);
+  const pointerX = useSharedValue(0);
   const isDraggingSV = useSharedValue(0);
   const dragLiftSV = useSharedValue(0);
+  const lastHoveredSV = useSharedValue(0);
   const cameraScale = useSharedValue(1);
 
+  const handleHoverChange = useCallback((_idx: number) => {
+    Haptics.selectionAsync().catch(() => {});
+  }, []);
+
+  const handleDropSelect = useCallback((idx: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    onSelectTabRef.current(idx);
+  }, []);
+
   const visualProgress = useDerivedValue(() => {
+    const w = barWidthSV.value;
+    if (w <= 0) return 0;
+    const sw = w / TAB_COUNT;
     if (isDraggingSV.value === 1 || isDockControlledSV.value === 1) {
-      return pointerProgressSV.value;
+      return clamp(pointerX.value / sw, 0, TAB_COUNT - 1);
     }
     return scrollProgress.value;
   });
 
-  const tabWidth = rowWidth > 0 ? rowWidth / DOCK_TABS.length : 0;
+  const composedGesture = useMemo(() => {
+    const panGesture = Gesture.Pan()
+      .minDistance(4)
+      .onStart((e) => {
+        'worklet';
+        const w = barWidthSV.value;
+        if (w <= 0) return;
+        const sw = w / TAB_COUNT;
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dx) > 4,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (evt) => {
-          const w = rowWidthRef.current;
-          const x = clamp(evt.nativeEvent.locationX, 0, Math.max(1, w));
-          grantXRef.current = x;
-          hasDraggedRef.current = false;
+        isDraggingSV.value = 1;
+        isDockControlledSV.value = 1;
+        pointerX.value = clamp(e.x - sw * 0.5, 0, sw * (TAB_COUNT - 1));
+        dragLiftSV.value = withSpring(1, LIFT_SPRING);
+
+        const hoveredIdx = clamp(Math.floor(e.x / sw), 0, TAB_COUNT - 1);
+        if (hoveredIdx !== lastHoveredSV.value) {
+          lastHoveredSV.value = hoveredIdx;
+          runOnJS(handleHoverChange)(hoveredIdx);
+        }
+      })
+      .onUpdate((e) => {
+        'worklet';
+        const w = barWidthSV.value;
+        if (w <= 0) return;
+        const sw = w / TAB_COUNT;
+
+        pointerX.value = clamp(e.x - sw * 0.5, 0, sw * (TAB_COUNT - 1));
+
+        const hoveredIdx = clamp(Math.floor(e.x / sw), 0, TAB_COUNT - 1);
+        if (hoveredIdx !== lastHoveredSV.value) {
+          lastHoveredSV.value = hoveredIdx;
+          runOnJS(handleHoverChange)(hoveredIdx);
+        }
+      })
+      .onEnd(() => {
+        'worklet';
+        const w = barWidthSV.value;
+        if (w <= 0) return;
+        const sw = w / TAB_COUNT;
+
+        const targetIdx = clamp(Math.round(pointerX.value / sw), 0, TAB_COUNT - 1);
+        isDraggingSV.value = 0;
+        isDockControlledSV.value = 1;
+        dockTargetIdxSV.value = targetIdx;
+        lastHoveredSV.value = targetIdx;
+
+        dragLiftSV.value = withSpring(0, DROP_SPRING);
+        pointerX.value = withSpring(targetIdx * sw, DROP_SPRING);
+        runOnJS(handleDropSelect)(targetIdx);
+      })
+      .onFinalize(() => {
+        'worklet';
+        const w = barWidthSV.value;
+        if (isDraggingSV.value === 1) {
+          isDraggingSV.value = 0;
+          dragLiftSV.value = withSpring(0, DROP_SPRING);
           if (w > 0) {
-            const tw = w / DOCK_TABS.length;
-            lastHapticIdxRef.current = clamp(Math.floor(x / tw), 0, DOCK_TABS.length - 1);
+            const sw = w / TAB_COUNT;
+            const targetIdx = clamp(Math.round(pointerX.value / sw), 0, TAB_COUNT - 1);
+            dockTargetIdxSV.value = targetIdx;
+            lastHoveredSV.value = targetIdx;
+            pointerX.value = withSpring(targetIdx * sw, DROP_SPRING);
+            runOnJS(handleDropSelect)(targetIdx);
           }
-        },
-        onPanResponderMove: (_, gs) => {
-          const w = rowWidthRef.current;
-          if (w <= 0) return;
-          const tw = w / DOCK_TABS.length;
+        }
+      });
 
-          if (!hasDraggedRef.current && Math.abs(gs.dx) > 6) {
-            hasDraggedRef.current = true;
-            isDraggingSV.value = 1;
-            isDockControlledSV.value = 1;
-            const startProg = clamp(
-              (grantXRef.current - tw * 0.5) / tw,
-              0,
-              DOCK_TABS.length - 1
-            );
-            pointerProgressSV.value = startProg;
-            dragLiftSV.value = withSpring(1, LIFT_SPRING);
-          }
+    const tapGesture = Gesture.Tap()
+      .maxDuration(260)
+      .onEnd((e, success) => {
+        'worklet';
+        if (!success) return;
+        const w = barWidthSV.value;
+        if (w <= 0) return;
+        const sw = w / TAB_COUNT;
 
-          if (hasDraggedRef.current) {
-            const fingerCenterX = clamp(
-              grantXRef.current + gs.dx,
-              tw * 0.5,
-              w - tw * 0.5
-            );
-            const prog = clamp((fingerCenterX - tw * 0.5) / tw, 0, DOCK_TABS.length - 1);
-            pointerProgressSV.value = prog;
+        const targetIdx = clamp(Math.floor(e.x / sw), 0, TAB_COUNT - 1);
+        if (isDockControlledSV.value === 0) {
+          pointerX.value = scrollProgress.value * sw;
+        }
+        isDraggingSV.value = 0;
+        isDockControlledSV.value = 1;
+        dockTargetIdxSV.value = targetIdx;
+        lastHoveredSV.value = targetIdx;
 
-            const hoveredIdx = clamp(Math.round(prog), 0, DOCK_TABS.length - 1);
-            if (hoveredIdx !== lastHapticIdxRef.current) {
-              lastHapticIdxRef.current = hoveredIdx;
-              Haptics.selectionAsync().catch(() => {});
-            }
-          }
-        },
-        onPanResponderRelease: () => {
-          const w = rowWidthRef.current;
-          if (w <= 0) return;
-          const tw = w / DOCK_TABS.length;
+        dragLiftSV.value = withSpring(0, DROP_SPRING);
+        pointerX.value = withSpring(targetIdx * sw, DROP_SPRING);
+        runOnJS(handleDropSelect)(targetIdx);
+      });
 
-          const targetIdx = hasDraggedRef.current
-            ? clamp(Math.round(pointerProgressSV.value), 0, DOCK_TABS.length - 1)
-            : clamp(Math.floor(grantXRef.current / tw), 0, DOCK_TABS.length - 1);
-
-          if (!hasDraggedRef.current) {
-            pointerProgressSV.value = scrollProgress.value;
-          }
-
-          isDraggingSV.value = 0;
-          isDockControlledSV.value = 1;
-          dockTargetIdxSV.value = targetIdx;
-
-          dragLiftSV.value = withSpring(0, DROP_SPRING);
-          pointerProgressSV.value = withSpring(targetIdx, DROP_SPRING);
-
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          onSelectTabRef.current(targetIdx);
-        },
-        onPanResponderTerminate: () => {
-          if (!hasDraggedRef.current) {
-            isDraggingSV.value = 0;
-            return;
-          }
-          const targetIdx = clamp(
-            Math.round(pointerProgressSV.value),
-            0,
-            DOCK_TABS.length - 1
-          );
-          isDraggingSV.value = 0;
-          isDockControlledSV.value = 1;
-          dockTargetIdxSV.value = targetIdx;
-          dragLiftSV.value = withSpring(0, DROP_SPRING);
-          pointerProgressSV.value = withSpring(targetIdx, DROP_SPRING);
-          onSelectTabRef.current(targetIdx);
-        },
-      }),
-    []
-  );
+    return Gesture.Race(panGesture, tapGesture);
+  }, [handleHoverChange, handleDropSelect]);
 
   const pointerAnimStyle = useAnimatedStyle(() => {
-    const tw = rowWidth > 0 ? rowWidth / DOCK_TABS.length : 0;
+    const w = barWidthSV.value;
+    if (w <= 0) {
+      return { opacity: 0, width: 0 };
+    }
+    const sw = w / TAB_COUNT;
+    const tx =
+      isDraggingSV.value === 1 || isDockControlledSV.value === 1
+        ? pointerX.value
+        : scrollProgress.value * sw;
     const lift = dragLiftSV.value;
+
     return {
+      opacity: 1,
+      width: sw,
       transform: [
-        { translateX: visualProgress.value * tw },
+        { translateX: tx },
         { translateY: interpolate(lift, [0, 1], [0, -2.5]) },
-        { scale: interpolate(lift, [0, 1], [1, 1.07]) },
+        { scaleX: interpolate(lift, [0, 1], [1, 1.05]) },
+        { scaleY: interpolate(lift, [0, 1], [1, 0.96]) },
       ],
-      shadowOpacity: interpolate(lift, [0, 1], [0.28, 0.42]),
+      shadowOpacity: interpolate(lift, [0, 1], [0.28, 0.44]),
       shadowRadius: interpolate(lift, [0, 1], [10, 16]),
     };
-  }, [rowWidth]);
+  });
 
   const cameraAnimStyle = useAnimatedStyle(() => ({
     transform: [{ scale: cameraScale.value }],
@@ -289,9 +311,11 @@ export function GlassTabBar({
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
-    if (w > 0 && Math.abs(w - rowWidthRef.current) > 1) {
-      rowWidthRef.current = w;
-      setRowWidth(w);
+    if (w > 0 && Math.abs(w - barWidthSV.value) > 1) {
+      barWidthSV.value = w;
+      if (isDraggingSV.value === 0 && isDockControlledSV.value === 0) {
+        pointerX.value = scrollProgress.value * (w / TAB_COUNT);
+      }
     }
   };
 
@@ -309,7 +333,7 @@ export function GlassTabBar({
       />
 
       <View style={[styles.dockRow, { bottom: bottomPad }]} pointerEvents="box-none">
-        {/* 4-Tab Frosted Capsule + Soft Offset Shadow Halo */}
+        {/* 4-Tab Frosted Capsule + Deep Drop-Shadow Halo */}
         <View style={styles.capsuleWrap}>
           <View style={styles.capsuleHalo} pointerEvents="none" />
           <View style={styles.capsuleOuterShadow}>
@@ -322,28 +346,23 @@ export function GlassTabBar({
               />
             </View>
 
-            <View
-              style={styles.tabsRow}
-              onLayout={handleLayout}
-              pointerEvents="box-only"
-              {...panResponder.panHandlers}
-            >
-              {tabWidth > 0 && (
+            <GestureDetector gesture={composedGesture}>
+              <View style={styles.tabsRow} onLayout={handleLayout}>
                 <Animated.View
                   pointerEvents="none"
-                  style={[styles.liquidPointer, { width: tabWidth }, pointerAnimStyle]}
+                  style={[styles.liquidPointer, pointerAnimStyle]}
                 />
-              )}
 
-              {DOCK_TABS.map((tab, idx) => (
-                <LiquidTabSlot
-                  key={tab.key}
-                  tab={tab}
-                  index={idx}
-                  visualProgress={visualProgress}
-                />
-              ))}
-            </View>
+                {DOCK_TABS.map((tab, idx) => (
+                  <LiquidTabSlot
+                    key={tab.key}
+                    tab={tab}
+                    index={idx}
+                    visualProgress={visualProgress}
+                  />
+                ))}
+              </View>
+            </GestureDetector>
           </View>
         </View>
 
@@ -462,8 +481,8 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   iconStack: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -474,7 +493,7 @@ const styles = StyleSheet.create({
   },
   activeOnlyLabel: {
     position: 'absolute',
-    bottom: 5,
+    bottom: 4.5,
     fontSize: 10,
     fontWeight: '800',
     color: Colors.white,

@@ -20,6 +20,7 @@ import {
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
+import { CameraLensIcon, OrigamiCubeIcon } from '../CraftIcons';
 import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 
 interface Step1SnapProps {
@@ -119,7 +120,7 @@ export function Step1Snap({
           <CraftButton
             title="Take Photo & Lift"
             variant="primary"
-            icon={<Camera size={18} color={Colors.white} strokeWidth={2.3} />}
+            icon={<CameraLensIcon size={20} />}
             onPress={onTakePhoto}
           />
           <CraftButton
@@ -158,6 +159,7 @@ export function Step1Snap({
           <CraftButton
             title={`Craft "${activeSample.shortName}" Sample`}
             variant="teal"
+            icon={<OrigamiCubeIcon size={18} />}
             onPress={onConfirm}
           />
         </View>
