@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/theme';
+import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
 import {
@@ -29,7 +29,7 @@ interface SetupTabViewProps {
   onServerSaved: (newUrl: string, ok: boolean) => void;
 }
 
-export function SetupTabView({
+export const SetupTabView = React.memo(function SetupTabView({
   apiUrl,
   backendOnline,
   paperSize,
@@ -210,7 +210,7 @@ export function SetupTabView({
       </PaperSheet>
     </ScrollView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -269,6 +269,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 5,
     backgroundColor: Colors.softSky,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
     padding: 4,
     borderRadius: 999,
     width: 142,
@@ -281,6 +283,8 @@ const styles = StyleSheet.create({
   },
   segBtnActive: {
     backgroundColor: Colors.black,
+    ...Shadows.pill,
+    elevation: 4,
   },
   segText: {
     fontSize: 12,
@@ -301,6 +305,10 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 10,
     borderRadius: 99,
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#FDE68A',
+    ...Shadows.pill,
+    elevation: 2,
   },
   countPillText: {
     fontSize: 11.5,
@@ -320,13 +328,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     alignItems: 'center',
     backgroundColor: Colors.softSky,
-    opacity: 0.52,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
+    opacity: 0.54,
   },
   badgeUnlocked: {
     opacity: 1,
     backgroundColor: '#FEF9C3',
     borderWidth: 1.5,
     borderColor: Colors.gold,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#D97706',
+    ...Shadows.pill,
+    shadowColor: Colors.goldDeep,
   },
   badgeEm: { fontSize: 24, marginBottom: 4 },
   badgeTitle: { fontSize: 12, fontWeight: '800', color: Colors.ink },

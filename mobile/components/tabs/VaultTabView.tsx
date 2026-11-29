@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 import { Trash2 } from 'lucide-react-native';
-import { Colors } from '../../constants/theme';
+import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
 import { CreationItem } from '../../services/storage';
@@ -26,7 +26,7 @@ interface VaultTabViewProps {
   onGoToPacks: () => void;
 }
 
-export function VaultTabView({
+export const VaultTabView = React.memo(function VaultTabView({
   creations,
   paperPref,
   onDeleteCreation,
@@ -86,7 +86,7 @@ export function VaultTabView({
             <Text style={{ fontSize: 40, marginBottom: 8 }}>✂️</Text>
             <Text style={styles.emptyTitle}>Your Craft Vault is empty</Text>
             <Text style={styles.emptyDesc}>
-              Tap the blue camera button below to scan an object or try a ready Pack!
+              Tap the camera orb below to scan an object or try a ready Pack!
             </Text>
             <CraftButton
               title="Browse Craft Packs"
@@ -201,7 +201,7 @@ export function VaultTabView({
       </Modal>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   flexOne: { flex: 1 },
@@ -228,12 +228,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 999,
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.paperBottomLip,
     alignItems: 'center',
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 14,
-    elevation: 4,
+    ...Shadows.pill,
   },
   summaryText: {
     fontSize: 11.5,
@@ -279,11 +277,15 @@ const styles = StyleSheet.create({
     padding: 6,
     borderRadius: 99,
     backgroundColor: Colors.dangerBg,
+    ...Shadows.pill,
+    elevation: 2,
   },
   thumbBox: {
     height: 104,
     borderRadius: 18,
     backgroundColor: Colors.softSky,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },

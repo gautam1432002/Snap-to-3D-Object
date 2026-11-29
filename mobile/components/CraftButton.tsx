@@ -16,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { ArrowRight } from 'lucide-react-native';
-import { Colors } from '../constants/theme';
+import { Colors, Shadows } from '../constants/theme';
 
 export type CraftButtonVariant =
   | 'primary'
@@ -43,10 +43,10 @@ interface CraftButtonProps {
 const PRESS_SPRING = { damping: 16, stiffness: 260, mass: 0.7 };
 
 /**
- * Sunlit pill CTA button with UI-thread Reanimated spring press physics.
- * - `primary`: Jet-Black (`#111827`) pill with crisp 38x38 white circular `→` badge
- * - `secondary` / `soft` / `paper`: Pure-white elevated pill
- * - `danger`: Soft coral pill (`#FFE4E6` / `#E11D48`)
+ * Sunlit tactile pill CTA with two-layer Android elevation + UI-thread Reanimated spring press physics.
+ * - `primary`: Jet-Black (`#111827`) pill with dark ambient shadow, top specular rim, and 38×38 white `→` badge
+ * - `secondary` / `soft` / `paper`: Pure-white elevated pill with subtle bottom depth lip
+ * - `danger`: Soft coral pill
  */
 export function CraftButton({
   title,
@@ -75,20 +75,26 @@ export function CraftButton({
   const isTeal = variant === 'teal';
   const showCircleArrow = showArrowBadge ?? (isPrimary && !small && !loading);
 
-  const bgStyle = isPrimary
-    ? styles.primaryBg
+  const outerShadowStyle = isPrimary
+    ? styles.primaryOuterShadow
     : isDanger
-    ? styles.dangerBg
+    ? styles.dangerOuterShadow
     : isTeal
-    ? styles.tealBg
-    : styles.softBg;
+    ? styles.tealOuterShadow
+    : styles.softOuterShadow;
 
-  const textColorStyle = isPrimary
+  const innerSurfaceStyle = isPrimary
+    ? styles.primarySurface
+    : isDanger
+    ? styles.dangerSurface
+    : isTeal
+    ? styles.tealSurface
+    : styles.softSurface;
+
+  const textColorStyle = isPrimary || isTeal
     ? styles.textWhite
     : isDanger
     ? styles.textDanger
-    : isTeal
-    ? styles.textWhite
     : styles.textInk;
 
   const isDisabled = disabled || loading;
@@ -104,20 +110,21 @@ export function CraftButton({
   };
 
   return (
-    <Animated.View style={[style, animStyle]}>
+    <Animated.View style={[outerShadowStyle, isDisabled && styles.disabled, style, animStyle]}>
       <Pressable
         onPress={onPress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         disabled={isDisabled}
         style={[
-          styles.base,
+          styles.innerBase,
           small && styles.small,
           showCircleArrow && styles.baseWithArrow,
-          bgStyle,
-          isDisabled && styles.disabled,
+          innerSurfaceStyle,
         ]}
       >
+        {(isPrimary || isTeal) && <View style={styles.darkSpecularRim} pointerEvents="none" />}
+
         {loading ? (
           <ActivityIndicator
             size="small"
@@ -135,8 +142,10 @@ export function CraftButton({
                 {title}
               </Text>
             </View>
-            <View style={styles.arrowCircle}>
-              <ArrowRight size={18} color={Colors.black} strokeWidth={2.5} />
+            <View style={styles.arrowCircleWell}>
+              <View style={styles.arrowCircle}>
+                <ArrowRight size={18} color={Colors.black} strokeWidth={2.5} />
+              </View>
             </View>
           </View>
         ) : (
@@ -156,7 +165,33 @@ export function CraftButton({
 }
 
 const styles = StyleSheet.create({
-  base: {
+  primaryOuterShadow: {
+    borderRadius: 999,
+    backgroundColor: Colors.black,
+    shadowColor: '#090D16',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.34,
+    shadowRadius: 18,
+    elevation: 10,
+  },
+  softOuterShadow: {
+    borderRadius: 999,
+    backgroundColor: Colors.white,
+    ...Shadows.pill,
+  },
+  tealOuterShadow: {
+    borderRadius: 999,
+    backgroundColor: Colors.fold,
+    ...Shadows.hero,
+    elevation: 8,
+  },
+  dangerOuterShadow: {
+    borderRadius: 999,
+    backgroundColor: Colors.dangerBg,
+    ...Shadows.pill,
+    elevation: 3,
+  },
+  innerBase: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -165,11 +200,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 999,
-    shadowColor: Colors.skyShadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    elevation: 5,
+    overflow: 'hidden',
+    position: 'relative',
   },
   baseWithArrow: {
     paddingVertical: 7,
@@ -181,20 +213,36 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  primaryBg: {
+  primarySurface: {
     backgroundColor: Colors.black,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.18)',
   },
-  softBg: {
+  softSurface: {
     backgroundColor: Colors.white,
     borderWidth: 1,
     borderColor: Colors.softSkyBorder,
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.paperBottomLip,
   },
-  tealBg: {
+  tealSurface: {
     backgroundColor: Colors.fold,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.3)',
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.heroBlueBottomLip,
   },
-  dangerBg: {
+  dangerSurface: {
     backgroundColor: Colors.dangerBg,
-    shadowOpacity: 0.06,
+  },
+  darkSpecularRim: {
+    position: 'absolute',
+    top: 1,
+    left: 22,
+    right: 22,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 99,
   },
   disabled: {
     opacity: 0.52,
@@ -212,6 +260,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
   },
+  arrowCircleWell: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 1,
+  },
   arrowCircle: {
     width: 38,
     height: 38,
@@ -219,6 +276,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 4,
   },
   text: {
     fontSize: 15,

@@ -5,7 +5,6 @@ import Animated, {
   useAnimatedScrollHandler,
   useDerivedValue,
   useSharedValue,
-  withSpring,
 } from 'react-native-reanimated';
 import { CuttingMatBackground } from '../../components/CuttingMatBackground';
 import { GlassTabBar } from '../../components/GlassTabBar';
@@ -49,7 +48,8 @@ export default function PanoramicTabsScreen() {
   const [serverModalOpen, setServerModalOpen] = useState(false);
 
   const scrollX = useSharedValue(0);
-  const isScrubbingSV = useSharedValue(0);
+  const isDockControlledSV = useSharedValue(0);
+  const dockTargetIdxSV = useSharedValue(0);
 
   const scrollProgress = useDerivedValue(() => {
     if (pageWidth <= 0) return 0;
@@ -80,60 +80,56 @@ export default function PanoramicTabsScreen() {
     }, [refreshData])
   );
 
-  const jumpToPage = useCallback(
-    (index: number, animated = true) => {
+  const handleSelectTab = useCallback(
+    (index: number) => {
       const clamped = Math.max(0, Math.min(PAGE_COUNT - 1, index));
-      isScrubbingSV.value = 0;
-      pagerRef.current?.scrollTo({ x: clamped * pageWidth, animated });
-      if (!animated) {
-        scrollX.value = clamped * pageWidth;
+      const targetX = clamped * pageWidth;
+      pagerRef.current?.scrollTo({ x: targetX, animated: true });
+      if (Math.abs(scrollX.value - targetX) < 2) {
+        isDockControlledSV.value = 0;
       }
     },
     [pageWidth]
   );
 
-  // Honor ?tab=0..3 query param (e.g. from workflow.tsx "View Creations" -> tab=2)
+  const handleOpenServerModal = useCallback(() => {
+    setServerModalOpen(true);
+  }, []);
+
+  const handleGoToPacks = useCallback(() => {
+    isDockControlledSV.value = 0;
+    pagerRef.current?.scrollTo({ x: 1 * pageWidth, animated: true });
+  }, [pageWidth]);
+
+  // Honor ?tab=0..3 query param (e.g. from workflow.tsx "View Vault" -> tab=2)
   useEffect(() => {
     if (!params.tab || pageWidth <= 0) return;
     const parsed = Number(params.tab);
     if (!Number.isNaN(parsed) && parsed >= 0 && parsed < PAGE_COUNT) {
-      jumpToPage(parsed, true);
+      isDockControlledSV.value = 0;
+      pagerRef.current?.scrollTo({ x: parsed * pageWidth, animated: true });
       router.setParams({ tab: undefined });
     }
-  }, [params.tab, pageWidth, jumpToPage, router]);
+  }, [params.tab, pageWidth, router]);
 
   const scrollHandler = useAnimatedScrollHandler({
     onBeginDrag: () => {
-      isScrubbingSV.value = 0;
+      isDockControlledSV.value = 0;
+    },
+    onMomentumEnd: () => {
+      isDockControlledSV.value = 0;
     },
     onScroll: (event) => {
-      if (isScrubbingSV.value === 0) {
-        scrollX.value = event.contentOffset.x;
+      const x = event.contentOffset.x;
+      scrollX.value = x;
+      if (isDockControlledSV.value === 1 && pageWidth > 0) {
+        const currentProg = x / pageWidth;
+        if (Math.abs(currentProg - dockTargetIdxSV.value) < 0.015) {
+          isDockControlledSV.value = 0;
+        }
       }
     },
   });
-
-  const handleScrubStart = useCallback(() => {
-    // Shared value lock is already active inside GlassTabBar
-  }, []);
-
-  const handleScrubMove = useCallback(
-    (progress: number) => {
-      const targetX = progress * pageWidth;
-      scrollX.value = targetX;
-      pagerRef.current?.scrollTo({ x: targetX, animated: false });
-    },
-    [pageWidth]
-  );
-
-  const handleScrubEnd = useCallback(
-    (targetIdx: number) => {
-      const targetX = targetIdx * pageWidth;
-      scrollX.value = withSpring(targetX, { damping: 17, stiffness: 200 });
-      pagerRef.current?.scrollTo({ x: targetX, animated: true });
-    },
-    [pageWidth]
-  );
 
   const handleDeleteCreation = useCallback(async (id: string) => {
     await deleteCreation(id);
@@ -168,8 +164,8 @@ export default function PanoramicTabsScreen() {
             creations={creations}
             stats={stats}
             backendOnline={backendOnline}
-            onOpenServerModal={() => setServerModalOpen(true)}
-            onGoToPacks={() => jumpToPage(1, true)}
+            onOpenServerModal={handleOpenServerModal}
+            onGoToPacks={handleGoToPacks}
           />
         </View>
 
@@ -182,7 +178,7 @@ export default function PanoramicTabsScreen() {
             creations={creations}
             paperPref={paperPref}
             onDeleteCreation={handleDeleteCreation}
-            onGoToPacks={() => jumpToPage(1, true)}
+            onGoToPacks={handleGoToPacks}
           />
         </View>
 
@@ -202,11 +198,9 @@ export default function PanoramicTabsScreen() {
 
       <GlassTabBar
         scrollProgress={scrollProgress}
-        isScrubbingSV={isScrubbingSV}
-        onSelectTab={(idx) => jumpToPage(idx, true)}
-        onScrubStart={handleScrubStart}
-        onScrubMove={handleScrubMove}
-        onScrubEnd={handleScrubEnd}
+        isDockControlledSV={isDockControlledSV}
+        dockTargetIdxSV={dockTargetIdxSV}
+        onSelectTab={handleSelectTab}
       />
 
       <ServerUrlModal

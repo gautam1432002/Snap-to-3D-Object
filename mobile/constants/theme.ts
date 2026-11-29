@@ -1,5 +1,5 @@
 /**
- * Sunlit Playful 3D Studio Design Tokens for Foldly Mobile
+ * Sunlit Playful 3D Studio Design Tokens & Android/iOS Depth System for Foldly Mobile
  */
 
 export const Colors = {
@@ -14,6 +14,7 @@ export const Colors = {
   // Royal Blue Hero Card & Gold Ring Accent
   heroBlueStart: '#4F9EFF',
   heroBlueEnd: '#246BFD',
+  heroBlueBottomLip: '#1B4FD8',
   gold: '#FFB020',
   goldDeep: '#FF8C00',
 
@@ -21,6 +22,7 @@ export const Colors = {
   bg: '#C9EEFF',
   white: '#FFFFFF',
   paper: '#FFFFFF',
+  paperBottomLip: '#DCE8F5',
   ink: '#0F2238',
   black: '#111827',
   muted: '#64748B',
@@ -39,10 +41,48 @@ export const Colors = {
   dangerText: '#E11D48',
 
   // Frosted White Liquid Glass Dock
-  glassWhite: 'rgba(255, 255, 255, 0.82)',
-  glassRim: 'rgba(255, 255, 255, 0.96)',
+  glassWhite: 'rgba(255, 255, 255, 0.90)',
+  glassRim: 'rgba(255, 255, 255, 0.98)',
   skyShadow: '#0E4C75',
 };
+
+export const Shadows = {
+  hero: {
+    shadowColor: '#1D4ED8',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.28,
+    shadowRadius: 22,
+    elevation: 14,
+  },
+  card: {
+    shadowColor: '#0F2D55',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  pill: {
+    shadowColor: '#0F2D55',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  dock: {
+    shadowColor: '#0B1F3A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 20,
+    elevation: 16,
+  },
+  pointer: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+} as const;
 
 export const Spacing = {
   xs: 4,

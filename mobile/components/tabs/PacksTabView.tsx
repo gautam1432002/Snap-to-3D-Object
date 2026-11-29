@@ -17,7 +17,7 @@ import Animated, {
 import { SvgXml } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { ArrowRight, Clock, Ruler } from 'lucide-react-native';
-import { Colors } from '../../constants/theme';
+import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { SAMPLE_TEMPLATES, SampleTemplate } from '../../utils/sampleTemplates';
 
@@ -128,7 +128,7 @@ function PackTemplateCard({
   );
 }
 
-export function PacksTabView() {
+export const PacksTabView = React.memo(function PacksTabView() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -178,7 +178,7 @@ export function PacksTabView() {
       </PaperSheet>
     </ScrollView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -210,11 +210,9 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 999,
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 5,
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.paperBottomLip,
+    ...Shadows.pill,
   },
   countPillText: {
     fontSize: 12,
@@ -235,6 +233,8 @@ const styles = StyleSheet.create({
     height: 90,
     borderRadius: 20,
     backgroundColor: Colors.softSky,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -288,6 +288,8 @@ const styles = StyleSheet.create({
   },
   tipBox: {
     backgroundColor: Colors.softSky,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
     borderRadius: 14,
     paddingVertical: 8,
     paddingHorizontal: 11,
@@ -317,6 +319,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 13,
     borderRadius: 999,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.18)',
+    ...Shadows.pill,
+    shadowColor: '#090D16',
   },
   openPillText: {
     fontSize: 11.5,

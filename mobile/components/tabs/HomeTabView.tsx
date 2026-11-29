@@ -23,7 +23,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { Server, ArrowRight } from 'lucide-react-native';
-import { Colors } from '../../constants/theme';
+import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
 import { CreationItem, UserStats } from '../../services/storage';
@@ -92,7 +92,7 @@ function TactileBentoCard({
   }));
 
   return (
-    <Animated.View style={[styles.bentoWrap, animStyle]}>
+    <Animated.View style={[styles.bentoOuterShadow, animStyle]}>
       <Pressable
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -104,7 +104,7 @@ function TactileBentoCard({
         onPressOut={() => {
           scale.value = withSpring(1, { damping: 15, stiffness: 250 });
         }}
-        style={styles.bentoCard}
+        style={styles.bentoInnerClip}
       >
         <View style={styles.bentoSpecular} pointerEvents="none" />
         <View style={[styles.bentoBadge, { backgroundColor: item.tint }]}>
@@ -129,7 +129,7 @@ interface HomeTabViewProps {
   onGoToPacks: () => void;
 }
 
-export function HomeTabView({
+export const HomeTabView = React.memo(function HomeTabView({
   creations,
   stats,
   backendOnline,
@@ -231,67 +231,69 @@ export function HomeTabView({
         </TouchableOpacity>
       </View>
 
-      {/* Royal-Blue Hero Goal Card with Layered Blue Shadow & Top Specular Highlight */}
-      <LinearGradient
-        colors={[Colors.heroBlueStart, Colors.heroBlueEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.heroCard}
-      >
-        <View style={styles.heroTopSpecular} pointerEvents="none" />
-        <View style={styles.heroTopRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.heroOverline}>✂️ Weekly Craft Goal</Text>
-            <Text style={styles.heroCount}>
-              {weekCompleted} <Text style={styles.heroTotal}>/ {weekGoalTarget}</Text>
-            </Text>
-            <Text style={styles.heroCaption}>Objects crafted this week</Text>
+      {/* Royal-Blue Hero Goal Card: Two-Layer Shadow + Inner Specular Rim & Bottom Depth Lip */}
+      <View style={styles.heroOuterShadow}>
+        <LinearGradient
+          colors={[Colors.heroBlueStart, Colors.heroBlueEnd]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroInnerClip}
+        >
+          <View style={styles.heroTopSpecular} pointerEvents="none" />
+          <View style={styles.heroTopRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroOverline}>✂️ Weekly Craft Goal</Text>
+              <Text style={styles.heroCount}>
+                {weekCompleted} <Text style={styles.heroTotal}>/ {weekGoalTarget}</Text>
+              </Text>
+              <Text style={styles.heroCaption}>Objects crafted this week</Text>
+            </View>
+
+            <View style={styles.ringWrap}>
+              <Svg width={92} height={92} viewBox="0 0 92 92">
+                <Circle
+                  cx={46}
+                  cy={46}
+                  r={ringR}
+                  stroke="rgba(255,255,255,0.24)"
+                  strokeWidth={8}
+                  fill="none"
+                />
+                <AnimatedCircle
+                  cx={46}
+                  cy={46}
+                  r={ringR}
+                  stroke={Colors.gold}
+                  strokeWidth={8}
+                  strokeLinecap="round"
+                  fill="none"
+                  strokeDasharray={`${ringCirc} ${ringCirc}`}
+                  animatedProps={animatedRingProps}
+                  transform="rotate(-90 46 46)"
+                />
+              </Svg>
+              <View style={styles.ringCenterIcon}>
+                <Text style={{ fontSize: 22 }}>🧊</Text>
+              </View>
+              <View style={styles.pctBadge}>
+                <Text style={styles.pctBadgeText}>{goalPct}%</Text>
+              </View>
+            </View>
           </View>
 
-          <View style={styles.ringWrap}>
-            <Svg width={92} height={92} viewBox="0 0 92 92">
-              <Circle
-                cx={46}
-                cy={46}
-                r={ringR}
-                stroke="rgba(255,255,255,0.24)"
-                strokeWidth={8}
-                fill="none"
-              />
-              <AnimatedCircle
-                cx={46}
-                cy={46}
-                r={ringR}
-                stroke={Colors.gold}
-                strokeWidth={8}
-                strokeLinecap="round"
-                fill="none"
-                strokeDasharray={`${ringCirc} ${ringCirc}`}
-                animatedProps={animatedRingProps}
-                transform="rotate(-90 46 46)"
-              />
-            </Svg>
-            <View style={styles.ringCenterIcon}>
-              <Text style={{ fontSize: 22 }}>🧊</Text>
+          <View style={styles.heroPillsRow}>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>✂️ {liftedCount} Lifted</Text>
             </View>
-            <View style={styles.pctBadge}>
-              <Text style={styles.pctBadgeText}>{goalPct}%</Text>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>🧊 {builtCount} Built</Text>
+            </View>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>🔥 {streakDays}d Streak</Text>
             </View>
           </View>
-        </View>
-
-        <View style={styles.heroPillsRow}>
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>✂️ {liftedCount} Lifted</Text>
-          </View>
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>🧊 {builtCount} Built</Text>
-          </View>
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>🔥 {streakDays}d Streak</Text>
-          </View>
-        </View>
-      </LinearGradient>
+        </LinearGradient>
+      </View>
 
       {/* Jet-Black Scan Real Object CTA Card */}
       <PaperSheet elevated style={styles.spotlightCard}>
@@ -307,7 +309,7 @@ export function HomeTabView({
         />
       </PaperSheet>
 
-      {/* Smart "Continue Building" Card (shown when >= 1 craft exists) */}
+      {/* Smart "Continue Building" Card */}
       {latestCraft && (
         <PaperSheet elevated style={styles.continueCard}>
           <View style={styles.continueThumb}>
@@ -402,15 +404,19 @@ export function HomeTabView({
                       <Text style={styles.activeCountText}>{count}</Text>
                     </View>
                   )}
-                  <LinearGradient
-                    colors={colors}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={[
-                      styles.capsuleBar,
-                      { height: barH, opacity: count > 0 || isToday ? 1 : 0.62 },
-                    ]}
-                  />
+                  <View style={styles.barShadowWrap}>
+                    <LinearGradient
+                      colors={colors}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 0, y: 1 }}
+                      style={[
+                        styles.capsuleBar,
+                        { height: barH, opacity: count > 0 || isToday ? 1 : 0.68 },
+                      ]}
+                    >
+                      <View style={styles.barTopShine} pointerEvents="none" />
+                    </LinearGradient>
+                  </View>
                 </View>
                 <Text style={[styles.dayLabel, isToday && styles.dayLabelActive]}>
                   {day}
@@ -422,7 +428,7 @@ export function HomeTabView({
       </PaperSheet>
     </ScrollView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   scrollContent: {
@@ -448,11 +454,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    elevation: 5,
+    ...Shadows.pill,
   },
   greetingTitle: {
     fontSize: 20,
@@ -470,14 +472,14 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.white,
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.paperBottomLip,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.14,
-    shadowRadius: 14,
-    elevation: 6,
+    ...Shadows.pill,
   },
   liveDot: {
     position: 'absolute',
@@ -489,26 +491,30 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Colors.white,
   },
-  heroCard: {
+  heroOuterShadow: {
+    borderRadius: 28,
+    backgroundColor: Colors.heroBlueEnd,
+    ...Shadows.hero,
+  },
+  heroInnerClip: {
     borderRadius: 28,
     padding: 18,
     gap: 14,
-    shadowColor: '#1E40AF',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.28,
-    shadowRadius: 24,
-    elevation: 10,
-    position: 'relative',
     overflow: 'hidden',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.38)',
+    borderBottomWidth: 2.5,
+    borderBottomColor: Colors.heroBlueBottomLip,
+    position: 'relative',
   },
   heroTopSpecular: {
     position: 'absolute',
-    top: 1.5,
+    top: 1,
     left: 20,
     right: 20,
-    height: 1.5,
+    height: 1,
     borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 0.42)',
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -559,6 +565,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.goldDeep,
     borderWidth: 1.5,
     borderColor: Colors.white,
+    ...Shadows.pill,
   },
   pctBadgeText: {
     fontSize: 10.5,
@@ -575,12 +582,10 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 6,
     borderRadius: 999,
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.paperBottomLip,
     alignItems: 'center',
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 2,
+    ...Shadows.pill,
   },
   heroPillText: {
     fontSize: 11,
@@ -618,6 +623,8 @@ const styles = StyleSheet.create({
     height: 62,
     borderRadius: 18,
     backgroundColor: Colors.softSky,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -649,11 +656,10 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: 999,
+    borderBottomWidth: 2,
+    borderBottomColor: Colors.heroBlueBottomLip,
+    ...Shadows.pill,
     shadowColor: '#246BFD',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    elevation: 5,
   },
   resumePillText: {
     fontSize: 11.5,
@@ -680,36 +686,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 9,
   },
-  bentoWrap: {
+  bentoOuterShadow: {
     flex: 1,
-  },
-  bentoCard: {
-    backgroundColor: Colors.white,
     borderRadius: 22,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.98)',
+    backgroundColor: Colors.white,
+    ...Shadows.card,
+  },
+  bentoInnerClip: {
+    borderRadius: 22,
+    overflow: 'hidden',
+    backgroundColor: Colors.white,
+    borderTopWidth: 1,
+    borderTopColor: Colors.white,
+    borderLeftWidth: 1,
+    borderLeftColor: 'rgba(255,255,255,0.96)',
+    borderRightWidth: 1,
+    borderRightColor: 'rgba(255,255,255,0.96)',
+    borderBottomWidth: 2.5,
+    borderBottomColor: Colors.paperBottomLip,
     paddingVertical: 12,
     paddingHorizontal: 8,
     alignItems: 'center',
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 18,
-    elevation: 6,
     position: 'relative',
   },
   bentoSpecular: {
     position: 'absolute',
-    top: 1,
+    top: 0,
     left: 10,
     right: 10,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.95)',
+    backgroundColor: 'rgba(255,255,255,0.98)',
   },
   bentoBadge: {
     width: 42,
     height: 42,
     borderRadius: 14,
+    borderBottomWidth: 1.5,
+    borderBottomColor: 'rgba(15, 45, 85, 0.08)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 7,
@@ -771,15 +784,33 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     paddingHorizontal: 7,
     borderRadius: 99,
+    ...Shadows.pill,
   },
   activeCountText: {
     color: Colors.white,
     fontSize: 10,
     fontWeight: '800',
   },
+  barShadowWrap: {
+    borderRadius: 11,
+    backgroundColor: 'transparent',
+    ...Shadows.pill,
+    elevation: 3,
+  },
   capsuleBar: {
     width: 22,
     borderRadius: 11,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  barTopShine: {
+    position: 'absolute',
+    top: 2,
+    left: 4,
+    right: 4,
+    height: 3,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
   dayLabel: {
     fontSize: 11,

@@ -22,9 +22,10 @@ interface CuttingMatBackgroundProps {
 /**
  * Scrollable Multi-Layer Parallax Sunlit World:
  * - Crossfaded 4-page sky-tint gradients (Home -> Packs -> Vault -> Setup) on native UI thread
- * - Slow cloud layer (~0.22x)
- * - Medium far rolling mint hills (~0.45x)
- * - Fast foreground rolling hills with light-green edge highlights (~0.75x)
+ * - Hardware-cached (`renderToHardwareTextureAndroid` / `shouldRasterizeIOS`) SVG layers:
+ *   - Slow clouds (~0.22x)
+ *   - Medium far rolling mint hills (~0.45x)
+ *   - Fast foreground rolling hills with light-green highlights (~0.75x)
  */
 export function CuttingMatBackground({
   children,
@@ -46,7 +47,6 @@ export function CuttingMatBackground({
     opacity: interpolate(progress.value, [2, 3], [0, 1], Extrapolation.CLAMP),
   }));
 
-  // Layer dimensions guarantee zero seam or edge exposure up to progress = 3
   const cloudWidth = screenWidth * 1.85;
   const farHillWidth = screenWidth * 2.55;
   const nearHillWidth = screenWidth * 3.45;
@@ -108,8 +108,10 @@ export function CuttingMatBackground({
         />
       </Animated.View>
 
-      {/* Slow Parallax Clouds (~0.22x) */}
+      {/* Slow Parallax Clouds (~0.22x) — Cached as GPU Texture */}
       <Animated.View
+        renderToHardwareTextureAndroid
+        shouldRasterizeIOS
         style={[styles.cloudsLayer, { width: cloudWidth }, cloudParallaxStyle]}
         pointerEvents="none"
       >
@@ -136,8 +138,10 @@ export function CuttingMatBackground({
         </Svg>
       </Animated.View>
 
-      {/* Medium Parallax Far Meadow Hills (~0.45x) */}
+      {/* Medium Parallax Far Meadow Hills (~0.45x) — Cached as GPU Texture */}
       <Animated.View
+        renderToHardwareTextureAndroid
+        shouldRasterizeIOS
         style={[styles.hillsLayer, { width: farHillWidth }, farHillParallaxStyle]}
         pointerEvents="none"
       >
@@ -149,8 +153,10 @@ export function CuttingMatBackground({
         </Svg>
       </Animated.View>
 
-      {/* Faster Parallax Foreground Hills with Subtle Highlight (~0.75x) */}
+      {/* Faster Parallax Foreground Hills (~0.75x) — Cached as GPU Texture */}
       <Animated.View
+        renderToHardwareTextureAndroid
+        shouldRasterizeIOS
         style={[styles.hillsLayer, { width: nearHillWidth }, nearHillParallaxStyle]}
         pointerEvents="none"
       >

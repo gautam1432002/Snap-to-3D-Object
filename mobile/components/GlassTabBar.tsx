@@ -2,13 +2,11 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
-  Platform,
   PanResponder,
   Pressable,
   LayoutChangeEvent,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -18,9 +16,7 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
-  withSequence,
   withSpring,
-  withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import {
@@ -30,7 +26,7 @@ import {
   SlidersHorizontal,
   Camera,
 } from 'lucide-react-native';
-import { Colors } from '../constants/theme';
+import { Colors, Shadows } from '../constants/theme';
 
 export interface DockTabConfig {
   key: 'home' | 'packs' | 'vault' | 'setup';
@@ -61,20 +57,23 @@ export const DOCK_TABS: DockTabConfig[] = [
   },
 ];
 
-const SNAP_SPRING = { damping: 17, stiffness: 200, mass: 0.85 };
+const DROP_SPRING = { damping: 16, stiffness: 210, mass: 0.75 };
+const LIFT_SPRING = { damping: 14, stiffness: 260 };
 
 function clamp(val: number, min: number, max: number): number {
   'worklet';
   return Math.max(min, Math.min(max, val));
 }
 
-interface TabSlotProps {
+function LiquidTabSlot({
+  tab,
+  index,
+  visualProgress,
+}: {
   tab: DockTabConfig;
   index: number;
   visualProgress: SharedValue<number>;
-}
-
-function LiquidTabSlot({ tab, index, visualProgress }: TabSlotProps) {
+}) {
   const proximity = useDerivedValue(() => {
     const dist = Math.min(1, Math.abs(visualProgress.value - index));
     return 1 - dist;
@@ -84,27 +83,27 @@ function LiquidTabSlot({ tab, index, visualProgress }: TabSlotProps) {
     const p = proximity.value;
     return {
       transform: [
-        { translateY: interpolate(p, [0, 1], [0, -2], Extrapolation.CLAMP) },
+        { translateY: interpolate(p, [0, 1], [0, -3.5], Extrapolation.CLAMP) },
         { scale: interpolate(p, [0, 1], [1, 1.04], Extrapolation.CLAMP) },
       ],
     };
   });
 
   const inactiveIconOpacity = useAnimatedStyle(() => ({
-    opacity: interpolate(proximity.value, [0.25, 0.75], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(proximity.value, [0.25, 0.72], [1, 0], Extrapolation.CLAMP),
   }));
 
   const activeIconOpacity = useAnimatedStyle(() => ({
-    opacity: interpolate(proximity.value, [0.25, 0.75], [0, 1], Extrapolation.CLAMP),
+    opacity: interpolate(proximity.value, [0.25, 0.72], [0, 1], Extrapolation.CLAMP),
   }));
 
   const labelStyle = useAnimatedStyle(() => {
     const p = proximity.value;
     return {
-      opacity: interpolate(p, [0.45, 0.88], [0, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0.48, 0.9], [0, 1], Extrapolation.CLAMP),
       transform: [
-        { scale: interpolate(p, [0.4, 1], [0.76, 1], Extrapolation.CLAMP) },
-        { translateY: interpolate(p, [0.4, 1], [4, 0], Extrapolation.CLAMP) },
+        { scale: interpolate(p, [0.45, 1], [0.76, 1], Extrapolation.CLAMP) },
+        { translateY: interpolate(p, [0.45, 1], [3, 0], Extrapolation.CLAMP) },
       ],
     };
   });
@@ -128,33 +127,27 @@ function LiquidTabSlot({ tab, index, visualProgress }: TabSlotProps) {
 }
 
 export interface GlassTabBarProps {
-  /** Continuous page index (`0..3`) synchronized with pager ScrollView. */
+  /** Continuous page index (`0..3`) synchronized with horizontal ScrollView swipes. */
   scrollProgress: SharedValue<number>;
-  /** Shared flag (`1` while finger is scrubbing, `0` otherwise) to prevent onScroll jitter. */
-  isScrubbingSV: SharedValue<number>;
-  /** Called on quick tap to smoothly scroll to `index`. */
+  /** Shared UI-thread lock (`1` while dock owns pointer position; cleared on user pager drag). */
+  isDockControlledSV: SharedValue<number>;
+  /** Target index (`0..3`) when dock initiated navigation. */
+  dockTargetIdxSV: SharedValue<number>;
+  /** Called once on tap or drop-release to trigger one smooth animated page glide. */
   onSelectTab: (index: number) => void;
-  /** Called when finger scrub begins on the capsule. */
-  onScrubStart: () => void;
-  /** Called continuously while dragging finger across the capsule (`0..3`). */
-  onScrubMove: (progress: number) => void;
-  /** Called when finger releases/cancels scrub (`0..3` rounded target). */
-  onScrubEnd: (targetIndex: number) => void;
 }
 
 /**
- * Finger-Slidable 4-Option iOS Liquid Glass Dock + Curved Royal-Blue Camera Squircle.
- * - Isolated `BlurView` background shell keeps `overflow: 'hidden'` away from the elevated pointer pill
- * - Inactive tabs show crisp minimal icons only; active/hovered tab reveals its white label
- * - Finger drag scrubs both pointer pill, foreground pages, and parallax background live
+ * True iOS Free-Drag → Drop-to-Navigate Liquid Glass Dock + Black Circular Camera Orb:
+ * - Dragging moves ONLY the elevated dark pointer freely under the thumb (zero page/hill jerk)
+ * - Hovering illuminates icon + active-only white label with selection haptics
+ * - Releasing (dropping) spring-snaps pointer and smoothly glides foreground + parallax world
  */
 export function GlassTabBar({
   scrollProgress,
-  isScrubbingSV,
+  isDockControlledSV,
+  dockTargetIdxSV,
   onSelectTab,
-  onScrubStart,
-  onScrubMove,
-  onScrubEnd,
 }: GlassTabBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -165,23 +158,20 @@ export function GlassTabBar({
   const hasDraggedRef = useRef(false);
   const lastHapticIdxRef = useRef(-1);
 
-  // Latest-prop refs so PanResponder stays fresh without recreating every render
-  const callbacksRef = useRef({
-    onSelectTab,
-    onScrubStart,
-    onScrubMove,
-    onScrubEnd,
-  });
-  callbacksRef.current = { onSelectTab, onScrubStart, onScrubMove, onScrubEnd };
+  const onSelectTabRef = useRef(onSelectTab);
+  onSelectTabRef.current = onSelectTab;
 
-  const scrubProgressSV = useSharedValue(0);
+  const pointerProgressSV = useSharedValue(0);
+  const isDraggingSV = useSharedValue(0);
   const dragLiftSV = useSharedValue(0);
-  const squishX = useSharedValue(1);
-  const squishY = useSharedValue(1);
   const cameraScale = useSharedValue(1);
 
+  // Sync pointer freely when dragging/tapping from dock, or track scrollProgress during swipes
   const visualProgress = useDerivedValue(() => {
-    return isScrubbingSV.value === 1 ? scrubProgressSV.value : scrollProgress.value;
+    if (isDraggingSV.value === 1 || isDockControlledSV.value === 1) {
+      return pointerProgressSV.value;
+    }
+    return scrollProgress.value;
   });
 
   const tabWidth = rowWidth > 0 ? rowWidth / DOCK_TABS.length : 0;
@@ -207,17 +197,17 @@ export function GlassTabBar({
           if (w <= 0) return;
           const tw = w / DOCK_TABS.length;
 
-          if (!hasDraggedRef.current && Math.abs(gs.dx) > 7) {
+          if (!hasDraggedRef.current && Math.abs(gs.dx) > 6) {
             hasDraggedRef.current = true;
-            isScrubbingSV.value = 1;
+            isDraggingSV.value = 1;
+            isDockControlledSV.value = 1;
             const startProg = clamp(
               (grantXRef.current - tw * 0.5) / tw,
               0,
               DOCK_TABS.length - 1
             );
-            scrubProgressSV.value = startProg;
-            dragLiftSV.value = withSpring(1, { damping: 14, stiffness: 260 });
-            callbacksRef.current.onScrubStart();
+            pointerProgressSV.value = startProg;
+            dragLiftSV.value = withSpring(1, LIFT_SPRING);
           }
 
           if (hasDraggedRef.current) {
@@ -227,14 +217,13 @@ export function GlassTabBar({
               w - tw * 0.5
             );
             const prog = clamp((fingerCenterX - tw * 0.5) / tw, 0, DOCK_TABS.length - 1);
-            scrubProgressSV.value = prog;
+            pointerProgressSV.value = prog;
 
-            const nearestIdx = clamp(Math.round(prog), 0, DOCK_TABS.length - 1);
-            if (nearestIdx !== lastHapticIdxRef.current) {
-              lastHapticIdxRef.current = nearestIdx;
+            const hoveredIdx = clamp(Math.round(prog), 0, DOCK_TABS.length - 1);
+            if (hoveredIdx !== lastHapticIdxRef.current) {
+              lastHapticIdxRef.current = hoveredIdx;
               Haptics.selectionAsync().catch(() => {});
             }
-            callbacksRef.current.onScrubMove(prog);
           }
         },
         onPanResponderRelease: () => {
@@ -242,59 +231,41 @@ export function GlassTabBar({
           if (w <= 0) return;
           const tw = w / DOCK_TABS.length;
 
+          const targetIdx = hasDraggedRef.current
+            ? clamp(Math.round(pointerProgressSV.value), 0, DOCK_TABS.length - 1)
+            : clamp(Math.floor(grantXRef.current / tw), 0, DOCK_TABS.length - 1);
+
+          // Ensure smooth start from current resting visual progress on quick tap
           if (!hasDraggedRef.current) {
-            // Quick tap -> jump smoothly to tapped tab
-            const tappedIdx = clamp(
-              Math.floor(grantXRef.current / tw),
-              0,
-              DOCK_TABS.length - 1
-            );
-            isScrubbingSV.value = 0;
-            dragLiftSV.value = withSpring(0, SNAP_SPRING);
-            squishX.value = withSequence(
-              withTiming(1.14, { duration: 95 }),
-              withSpring(1, { damping: 14, stiffness: 220 })
-            );
-            squishY.value = withSequence(
-              withTiming(0.9, { duration: 95 }),
-              withSpring(1, { damping: 14, stiffness: 220 })
-            );
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-            callbacksRef.current.onSelectTab(tappedIdx);
-          } else {
-            // Finger scrub released -> snap cleanly to nearest tab
-            const finalIdx = clamp(
-              Math.round(scrubProgressSV.value),
-              0,
-              DOCK_TABS.length - 1
-            );
-            dragLiftSV.value = withSpring(0, SNAP_SPRING);
-            scrubProgressSV.value = withSpring(finalIdx, SNAP_SPRING, (finished) => {
-              if (finished) {
-                isScrubbingSV.value = 0;
-              }
-            });
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-            callbacksRef.current.onScrubEnd(finalIdx);
+            pointerProgressSV.value = scrollProgress.value;
           }
+
+          isDraggingSV.value = 0;
+          isDockControlledSV.value = 1;
+          dockTargetIdxSV.value = targetIdx;
+
+          dragLiftSV.value = withSpring(0, DROP_SPRING);
+          pointerProgressSV.value = withSpring(targetIdx, DROP_SPRING);
+
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          onSelectTabRef.current(targetIdx);
         },
         onPanResponderTerminate: () => {
           if (!hasDraggedRef.current) {
-            isScrubbingSV.value = 0;
+            isDraggingSV.value = 0;
             return;
           }
-          const finalIdx = clamp(
-            Math.round(scrubProgressSV.value),
+          const targetIdx = clamp(
+            Math.round(pointerProgressSV.value),
             0,
             DOCK_TABS.length - 1
           );
-          dragLiftSV.value = withSpring(0, SNAP_SPRING);
-          scrubProgressSV.value = withSpring(finalIdx, SNAP_SPRING, (finished) => {
-            if (finished) {
-              isScrubbingSV.value = 0;
-            }
-          });
-          callbacksRef.current.onScrubEnd(finalIdx);
+          isDraggingSV.value = 0;
+          isDockControlledSV.value = 1;
+          dockTargetIdxSV.value = targetIdx;
+          dragLiftSV.value = withSpring(0, DROP_SPRING);
+          pointerProgressSV.value = withSpring(targetIdx, DROP_SPRING);
+          onSelectTabRef.current(targetIdx);
         },
       }),
     []
@@ -306,13 +277,11 @@ export function GlassTabBar({
     return {
       transform: [
         { translateX: visualProgress.value * tw },
-        { translateY: interpolate(lift, [0, 1], [0, -2]) },
-        { scale: interpolate(lift, [0, 1], [1, 1.06]) },
-        { scaleX: squishX.value },
-        { scaleY: squishY.value },
+        { translateY: interpolate(lift, [0, 1], [0, -2.5]) },
+        { scale: interpolate(lift, [0, 1], [1, 1.07]) },
       ],
-      shadowOpacity: interpolate(lift, [0, 1], [0.24, 0.38]),
-      shadowRadius: interpolate(lift, [0, 1], [8, 15]),
+      shadowOpacity: interpolate(lift, [0, 1], [0.28, 0.42]),
+      shadowRadius: interpolate(lift, [0, 1], [10, 16]),
     };
   }, [rowWidth]);
 
@@ -333,16 +302,16 @@ export function GlassTabBar({
       style={[styles.dockRow, { bottom: Math.max(insets.bottom, 10) + 6 }]}
       pointerEvents="box-none"
     >
-      {/* Left 4-Option Liquid Glass Capsule (overflow NOT clipped on outer shell) */}
-      <View style={styles.capsuleShell}>
-        {/* Isolated frosted blur & specular hairline background */}
-        <View style={styles.capsuleGlassBg} pointerEvents="none">
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 58 : 44}
-            tint="light"
+      {/* Outer Dock Shadow Shell (NO overflow: hidden) */}
+      <View style={styles.capsuleOuterShadow}>
+        {/* Inner Clipped Frosted Glass Capsule Surface */}
+        <View style={styles.capsuleFrostedBg} pointerEvents="none">
+          <LinearGradient
+            colors={['rgba(255, 255, 255, 0.96)', 'rgba(234, 246, 255, 0.86)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
             style={StyleSheet.absoluteFill}
           />
-          <View style={styles.frostedOverlay} />
           <View style={styles.topSpecularHairline} />
         </View>
 
@@ -373,8 +342,8 @@ export function GlassTabBar({
         </View>
       </View>
 
-      {/* Right Curved Royal-Blue Camera Squircle */}
-      <Animated.View style={cameraAnimStyle}>
+      {/* Pure Jet-Black Circular Camera Button (62×62) */}
+      <Animated.View style={[styles.cameraOuterShadow, cameraAnimStyle]}>
         <Pressable
           onPress={() => router.push('/workflow')}
           onPressIn={() => {
@@ -384,16 +353,16 @@ export function GlassTabBar({
           onPressOut={() => {
             cameraScale.value = withSpring(1, { damping: 14, stiffness: 240 });
           }}
-          style={styles.cameraSquircle}
+          style={styles.cameraInnerRing}
           accessibilityLabel="Scan Real Object"
         >
           <LinearGradient
-            colors={[Colors.heroBlueStart, Colors.heroBlueEnd]}
-            start={{ x: 0.1, y: 0 }}
-            end={{ x: 0.9, y: 1 }}
+            colors={['#262D3D', '#090D16']}
+            start={{ x: 0.15, y: 0 }}
+            end={{ x: 0.85, y: 1 }}
             style={styles.cameraGradient}
           >
-            <View style={styles.cameraTopHighlight} pointerEvents="none" />
+            <View style={styles.cameraTopSheen} pointerEvents="none" />
             <Camera size={24} color={Colors.white} strokeWidth={2.25} />
           </LinearGradient>
         </Pressable>
@@ -412,19 +381,16 @@ const styles = StyleSheet.create({
     gap: 10,
     zIndex: 50,
   },
-  capsuleShell: {
+  capsuleOuterShadow: {
     flex: 1,
     height: 64,
     borderRadius: 32,
     padding: 5,
-    shadowColor: '#0F2D55',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.18,
-    shadowRadius: 22,
-    elevation: 12,
+    backgroundColor: Colors.glassWhite,
+    ...Shadows.dock,
     position: 'relative',
   },
-  capsuleGlassBg: {
+  capsuleFrostedBg: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -436,14 +402,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.glassRim,
     backgroundColor: Colors.glassWhite,
   },
-  frostedOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.72)',
-  },
   topSpecularHairline: {
     position: 'absolute',
     top: 1,
@@ -451,7 +409,7 @@ const styles = StyleSheet.create({
     right: 18,
     height: 1.5,
     borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    backgroundColor: 'rgba(255, 255, 255, 1)',
   },
   tabsRow: {
     flex: 1,
@@ -466,21 +424,16 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: 27,
     backgroundColor: Colors.black,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.24,
-    shadowRadius: 8,
-    elevation: 8,
-    overflow: 'hidden',
+    ...Shadows.pointer,
   },
   pointerRim: {
     position: 'absolute',
     top: 1.5,
-    left: 10,
-    right: 10,
+    left: 12,
+    right: 12,
     height: 1.2,
     borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 0.32)',
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   tabSlot: {
     flex: 1,
@@ -508,18 +461,19 @@ const styles = StyleSheet.create({
     color: Colors.white,
     letterSpacing: 0.15,
   },
-  cameraSquircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 22,
-    borderWidth: 2.5,
+  cameraOuterShadow: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: '#090D16',
+    ...Shadows.dock,
+  },
+  cameraInnerRing: {
+    flex: 1,
+    borderRadius: 31,
+    borderWidth: 2,
     borderColor: 'rgba(255, 255, 255, 0.92)',
     overflow: 'hidden',
-    shadowColor: '#246BFD',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.36,
-    shadowRadius: 16,
-    elevation: 12,
   },
   cameraGradient: {
     flex: 1,
@@ -527,13 +481,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  cameraTopHighlight: {
+  cameraTopSheen: {
     position: 'absolute',
-    top: 1.5,
-    left: 8,
-    right: 8,
+    top: 2,
+    left: 14,
+    right: 14,
     height: 1.5,
     borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 0.48)',
+    backgroundColor: 'rgba(255, 255, 255, 0.34)',
   },
 });
