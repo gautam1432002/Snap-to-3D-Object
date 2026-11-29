@@ -399,7 +399,7 @@ export default function WorkflowScreen() {
       setAiSource(res.ai_source || 'fallback');
       setAiWarning(res.ai_warning || null);
       if (res.ai_source === 'gemini') {
-        Alert.alert('✨ AI Polish Applied', 'Cutout sharpened & edges healed!');
+        Alert.alert('AI Polish Applied', 'Cutout sharpened & edges healed!');
       } else if (res.ai_warning) {
         Alert.alert('AI Polish Notice', res.ai_warning);
       }
@@ -488,7 +488,7 @@ export default function WorkflowScreen() {
     await persistProgress('Built', 4);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
-      '🎉 Craft Complete!',
+      'Craft Complete!',
       `"${modelName}" is marked Built and saved in Vault!`,
       [{ text: 'View Vault', onPress: () => router.replace({ pathname: '/(tabs)', params: { tab: '2' } }) }]
     );

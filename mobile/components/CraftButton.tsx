@@ -44,9 +44,7 @@ const PRESS_SPRING = { damping: 16, stiffness: 260, mass: 0.7 };
 
 /**
  * Sunlit tactile pill CTA with two-layer Android elevation + UI-thread Reanimated spring press physics.
- * - `primary`: Jet-Black (`#111827`) pill with dark ambient shadow, top specular rim, and 38×38 white `→` badge
- * - `secondary` / `soft` / `paper`: Pure-white elevated pill with subtle bottom depth lip
- * - `danger`: Soft coral pill
+ * Uses uniform borders and clean pill fills with zero stray Android hairlines.
  */
 export function CraftButton({
   title,
@@ -91,11 +89,12 @@ export function CraftButton({
     ? styles.tealSurface
     : styles.softSurface;
 
-  const textColorStyle = isPrimary || isTeal
-    ? styles.textWhite
-    : isDanger
-    ? styles.textDanger
-    : styles.textInk;
+  const textColorStyle =
+    isPrimary || isTeal
+      ? styles.textWhite
+      : isDanger
+      ? styles.textDanger
+      : styles.textInk;
 
   const isDisabled = disabled || loading;
 
@@ -123,8 +122,6 @@ export function CraftButton({
           innerSurfaceStyle,
         ]}
       >
-        {(isPrimary || isTeal) && <View style={styles.darkSpecularRim} pointerEvents="none" />}
-
         {loading ? (
           <ActivityIndicator
             size="small"
@@ -142,10 +139,8 @@ export function CraftButton({
                 {title}
               </Text>
             </View>
-            <View style={styles.arrowCircleWell}>
-              <View style={styles.arrowCircle}>
-                <ArrowRight size={18} color={Colors.black} strokeWidth={2.5} />
-              </View>
+            <View style={styles.arrowCircle}>
+              <ArrowRight size={18} color={Colors.black} strokeWidth={2.5} />
             </View>
           </View>
         ) : (
@@ -201,7 +196,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 999,
     overflow: 'hidden',
-    position: 'relative',
   },
   baseWithArrow: {
     paddingVertical: 7,
@@ -215,34 +209,17 @@ const styles = StyleSheet.create({
   },
   primarySurface: {
     backgroundColor: Colors.black,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.18)',
   },
   softSurface: {
     backgroundColor: Colors.white,
     borderWidth: 1,
     borderColor: Colors.softSkyBorder,
-    borderBottomWidth: 2,
-    borderBottomColor: Colors.paperBottomLip,
   },
   tealSurface: {
     backgroundColor: Colors.fold,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.3)',
-    borderBottomWidth: 2,
-    borderBottomColor: Colors.heroBlueBottomLip,
   },
   dangerSurface: {
     backgroundColor: Colors.dangerBg,
-  },
-  darkSpecularRim: {
-    position: 'absolute',
-    top: 1,
-    left: 22,
-    right: 22,
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    borderRadius: 99,
   },
   disabled: {
     opacity: 0.52,
@@ -260,15 +237,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
   },
-  arrowCircleWell: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0, 0, 0, 0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: 1,
-  },
   arrowCircle: {
     width: 38,
     height: 38,
@@ -278,9 +246,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.22,
     shadowRadius: 4,
-    elevation: 4,
+    elevation: 3,
   },
   text: {
     fontSize: 15,

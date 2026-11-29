@@ -12,7 +12,13 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
-import { Trash2 } from 'lucide-react-native';
+import {
+  Trash2,
+  Package,
+  CheckCircle2,
+  FileText,
+  Scissors,
+} from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
@@ -71,22 +77,27 @@ export const VaultTabView = React.memo(function VaultTabView({
 
         <View style={styles.summaryRow}>
           <View style={styles.summaryPill}>
-            <Text style={styles.summaryText}>📦 {creations.length} Saved</Text>
+            <Package size={13} color={Colors.fold} strokeWidth={2.3} />
+            <Text style={styles.summaryText}>{creations.length} Saved</Text>
           </View>
           <View style={styles.summaryPill}>
-            <Text style={styles.summaryText}>✅ {builtCount} Built</Text>
+            <CheckCircle2 size={13} color="#16A34A" strokeWidth={2.3} />
+            <Text style={styles.summaryText}>{builtCount} Built</Text>
           </View>
           <View style={styles.summaryPill}>
-            <Text style={styles.summaryText}>📄 {paperPref}</Text>
+            <FileText size={13} color={Colors.muted} strokeWidth={2.3} />
+            <Text style={styles.summaryText}>{paperPref}</Text>
           </View>
         </View>
 
         {creations.length === 0 ? (
           <PaperSheet elevated style={styles.emptyCard}>
-            <Text style={{ fontSize: 40, marginBottom: 8 }}>✂️</Text>
+            <View style={styles.emptyBadge}>
+              <Scissors size={30} color={Colors.fold} strokeWidth={2.2} />
+            </View>
             <Text style={styles.emptyTitle}>Your Craft Vault is empty</Text>
             <Text style={styles.emptyDesc}>
-              Tap the camera orb below to scan an object or try a ready Pack!
+              Tap the camera button below to scan an object or try a ready Pack!
             </Text>
             <CraftButton
               title="Browse Craft Packs"
@@ -132,7 +143,7 @@ export const VaultTabView = React.memo(function VaultTabView({
                         ) : tpl ? (
                           <SvgXml xml={tpl.svgMarkup} width={84} height={84} />
                         ) : (
-                          <Text style={{ fontSize: 34 }}>✂️</Text>
+                          <Scissors size={30} color={Colors.fold} strokeWidth={2.2} />
                         )}
                       </View>
 
@@ -175,7 +186,9 @@ export const VaultTabView = React.memo(function VaultTabView({
       >
         <View style={styles.backdrop}>
           <PaperSheet elevated style={styles.modalCard}>
-            <Text style={{ fontSize: 34, marginBottom: 6 }}>🗑️</Text>
+            <View style={styles.modalTrashBadge}>
+              <Trash2 size={28} color={Colors.dangerText} strokeWidth={2.2} />
+            </View>
             <Text style={styles.modalTitle}>Delete this craft?</Text>
             <Text style={styles.modalDesc}>
               Remove "{pendingDelete?.name}" from your Craft Vault?
@@ -224,13 +237,16 @@ const styles = StyleSheet.create({
   },
   summaryPill: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
     backgroundColor: Colors.white,
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 999,
-    borderBottomWidth: 2,
-    borderBottomColor: Colors.paperBottomLip,
-    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 34, 56, 0.06)',
     ...Shadows.pill,
   },
   summaryText: {
@@ -242,6 +258,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 30,
     paddingHorizontal: 18,
+  },
+  emptyBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: Colors.softSky,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
   emptyTitle: {
     fontSize: 16.5,
@@ -329,6 +354,15 @@ const styles = StyleSheet.create({
     maxWidth: 330,
     alignItems: 'center',
     padding: 18,
+  },
+  modalTrashBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: Colors.dangerBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
   },
   modalTitle: {
     fontSize: 18,

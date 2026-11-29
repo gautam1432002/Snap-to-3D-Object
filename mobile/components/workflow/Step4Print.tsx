@@ -17,6 +17,16 @@ import Svg, {
   G,
   SvgXml,
 } from 'react-native-svg';
+import {
+  Sparkles,
+  AlertTriangle,
+  Printer,
+  ChevronLeft,
+  ClipboardList,
+  X,
+  Timer,
+  CheckCircle2,
+} from 'lucide-react-native';
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
@@ -171,7 +181,6 @@ export function Step4Print({
 
   return (
     <View style={styles.container}>
-      {/* Sheet Switcher + Paper Size Pill */}
       <View style={styles.topBar}>
         <View style={styles.segSwitch}>
           <TouchableOpacity
@@ -193,10 +202,15 @@ export function Step4Print({
           {!!aiSheetBase64 && (
             <TouchableOpacity
               onPress={() => setSheetIdx(2)}
-              style={[styles.segTab, sheetIdx === 2 && styles.segTabActive]}
+              style={[styles.segTab, styles.segTabAi, sheetIdx === 2 && styles.segTabActive]}
             >
+              <Sparkles
+                size={11}
+                color={sheetIdx === 2 ? Colors.white : Colors.fold}
+                strokeWidth={2.3}
+              />
               <Text style={[styles.segTabText, sheetIdx === 2 && styles.segTabTextActive]} numberOfLines={1}>
-                ✨ AI
+                AI
               </Text>
             </TouchableOpacity>
           )}
@@ -211,7 +225,6 @@ export function Step4Print({
         </TouchableOpacity>
       </View>
 
-      {/* Pure White Elevated Blueprint Preview Stage */}
       <PaperSheet style={styles.sheetStage}>
         {sheetIdx === 2 && aiSheetBase64 ? (
           <View style={[styles.paperFrame, { width: previewW, height: previewH, padding: 8 }]}>
@@ -355,11 +368,11 @@ export function Step4Print({
 
       {aiSheetWarning && (
         <View style={styles.warnMini}>
-          <Text style={styles.warnMiniText}>⚠️ {aiSheetWarning}</Text>
+          <AlertTriangle size={14} color="#B45309" strokeWidth={2.3} />
+          <Text style={styles.warnMiniText}>{aiSheetWarning}</Text>
         </View>
       )}
 
-      {/* Primary Share PDF CTA */}
       <CraftButton
         title="Share / Save PDF"
         variant="primary"
@@ -367,21 +380,22 @@ export function Step4Print({
         onPress={onShare}
       />
 
-      {/* Print & Gemini AI Sheet Row */}
       <View style={styles.btnRow}>
         <CraftButton
-          title="🖨️ Print Sheet"
+          title="Print Sheet"
           variant="soft"
           small
           loading={isPrinting}
+          icon={<Printer size={15} color={Colors.ink} strokeWidth={2.3} />}
           onPress={onPrint}
           style={{ flex: 1 }}
         />
         <CraftButton
-          title={isGeneratingSheet ? 'Drawing...' : '✨ Gemini AI Sheet'}
+          title={isGeneratingSheet ? 'Drawing...' : 'Gemini AI Sheet'}
           variant="soft"
           small
           loading={isGeneratingSheet}
+          icon={<Sparkles size={15} color={Colors.fold} strokeWidth={2.3} />}
           onPress={() => {
             onGenerateAiSheet();
             setSheetIdx(2);
@@ -392,22 +406,23 @@ export function Step4Print({
 
       <View style={styles.btnRow}>
         <CraftButton
-          title="‹ Back"
+          title="Back"
           variant="soft"
           small
+          icon={<ChevronLeft size={15} color={Colors.ink} strokeWidth={2.4} />}
           onPress={onBack}
           style={{ flex: 0.65 }}
         />
         <CraftButton
-          title="📋 Fold Guide & 20s Glue Timer"
+          title="Fold Guide & 20s Glue Timer"
           variant="teal"
           small
+          icon={<ClipboardList size={15} color={Colors.white} strokeWidth={2.3} />}
           onPress={() => setGuideOpen(true)}
           style={{ flex: 1.65 }}
         />
       </View>
 
-      {/* Concise 5-Step Fold Guide & 20s Haptic Timer Modal */}
       <Modal
         visible={guideOpen}
         transparent
@@ -417,9 +432,12 @@ export function Step4Print({
         <View style={styles.modalBackdrop}>
           <PaperSheet style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>📋 Fold Guide & Glue Timer</Text>
-              <TouchableOpacity onPress={() => setGuideOpen(false)}>
-                <Text style={styles.modalClose}>✕</Text>
+              <View style={styles.modalTitleRow}>
+                <ClipboardList size={18} color={Colors.fold} strokeWidth={2.3} />
+                <Text style={styles.modalTitle}>Fold Guide & Glue Timer</Text>
+              </View>
+              <TouchableOpacity onPress={() => setGuideOpen(false)} style={styles.modalCloseBtn}>
+                <X size={18} color={Colors.muted} strokeWidth={2.4} />
               </TouchableOpacity>
             </View>
 
@@ -442,12 +460,19 @@ export function Step4Print({
             <CraftButton
               title={
                 isTimerRunning
-                  ? `⏳ Hold firmly... ${glueTimerSec}s`
+                  ? `Hold firmly... ${glueTimerSec}s`
                   : glueTimerSec === 0
-                  ? '✅ Bonded! Tap for another 20s'
-                  : '⏱️ Start 20s Glue Timer'
+                  ? 'Bonded! Tap for another 20s'
+                  : 'Start 20s Glue Timer'
               }
               variant="soft"
+              icon={
+                glueTimerSec === 0 && !isTimerRunning ? (
+                  <CheckCircle2 size={16} color="#16A34A" strokeWidth={2.4} />
+                ) : (
+                  <Timer size={16} color={Colors.fold} strokeWidth={2.4} />
+                )
+              }
               onPress={onStartTimer}
               disabled={isTimerRunning}
               style={{ borderColor: Colors.fold, backgroundColor: Colors.softSky }}
@@ -495,6 +520,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  segTabAi: {
+    flexDirection: 'row',
+    gap: 4,
   },
   segTabActive: {
     backgroundColor: Colors.black,
@@ -544,11 +573,15 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   warnMini: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#FEF3C7',
     borderRadius: 14,
     padding: 9,
   },
   warnMiniText: {
+    flex: 1,
     fontSize: 11,
     fontWeight: '600',
     color: '#92400E',
@@ -573,15 +606,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  modalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
   modalTitle: {
     fontSize: 17,
     fontWeight: '800',
     color: Colors.ink,
   },
-  modalClose: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: Colors.muted,
+  modalCloseBtn: {
     padding: 4,
   },
   foldStepRow: {

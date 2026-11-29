@@ -8,6 +8,14 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  Plug,
+  FileText,
+  Trophy,
+  Scissors,
+  Box,
+  Printer,
+} from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
@@ -102,10 +110,34 @@ export const SetupTabView = React.memo(function SetupTabView({
   );
 
   const BADGE_DEFS = [
-    { key: 'firstCutout' as const, em: '✂️', title: 'Subject Lifter' },
-    { key: 'crisp3d' as const, em: '🧊', title: 'Crisp 3D' },
-    { key: 'printer' as const, em: '🖨️', title: 'Print Master' },
-    { key: 'masterFolder' as const, em: '🏆', title: 'Master Folder' },
+    {
+      key: 'firstCutout' as const,
+      title: 'Subject Lifter',
+      renderIcon: (unlocked: boolean) => (
+        <Scissors size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
+      ),
+    },
+    {
+      key: 'crisp3d' as const,
+      title: 'Crisp 3D',
+      renderIcon: (unlocked: boolean) => (
+        <Box size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
+      ),
+    },
+    {
+      key: 'printer' as const,
+      title: 'Print Master',
+      renderIcon: (unlocked: boolean) => (
+        <Printer size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
+      ),
+    },
+    {
+      key: 'masterFolder' as const,
+      title: 'Master Folder',
+      renderIcon: (unlocked: boolean) => (
+        <Trophy size={22} color={unlocked ? '#B45309' : Colors.muted} strokeWidth={2.3} />
+      ),
+    },
   ];
   const unlockedCount = BADGE_DEFS.filter((b) => badges[b.key]).length;
 
@@ -124,7 +156,10 @@ export const SetupTabView = React.memo(function SetupTabView({
       <Text style={styles.setupTitle}>Studio Setup</Text>
 
       <PaperSheet elevated style={styles.card}>
-        <Text style={styles.cardHeading}>🔌 Backend Vision Server URL</Text>
+        <View style={styles.headingRow}>
+          <Plug size={16} color={Colors.fold} strokeWidth={2.3} />
+          <Text style={styles.cardHeading}>Backend Vision Server URL</Text>
+        </View>
         <Text style={styles.cardSub}>
           Enter your PC's Wi-Fi IPv4 address running FastAPI on port 8000.
         </Text>
@@ -161,7 +196,10 @@ export const SetupTabView = React.memo(function SetupTabView({
 
       <PaperSheet elevated style={styles.paperRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardHeading}>📄 Paper Format</Text>
+          <View style={styles.headingRow}>
+            <FileText size={16} color={Colors.fold} strokeWidth={2.3} />
+            <Text style={styles.cardHeading}>Paper Format</Text>
+          </View>
           <Text style={styles.cardSub}>Scale for exported PDF sheets</Text>
         </View>
         <View style={styles.segBtns}>
@@ -184,7 +222,10 @@ export const SetupTabView = React.memo(function SetupTabView({
 
       <PaperSheet elevated style={styles.card}>
         <View style={styles.statsHead}>
-          <Text style={styles.cardHeading}>🏆 Maker Badges</Text>
+          <View style={styles.headingRow}>
+            <Trophy size={16} color={Colors.goldDeep} strokeWidth={2.3} />
+            <Text style={styles.cardHeading}>Maker Badges</Text>
+          </View>
           <View style={styles.countPill}>
             <Text style={styles.countPillText}>{unlockedCount} / 4</Text>
           </View>
@@ -201,7 +242,7 @@ export const SetupTabView = React.memo(function SetupTabView({
                 key={b.key}
                 style={[styles.badgeItem, unlocked && styles.badgeUnlocked]}
               >
-                <Text style={styles.badgeEm}>{b.em}</Text>
+                <View style={styles.badgeIconWrap}>{b.renderIcon(unlocked)}</View>
                 <Text style={styles.badgeTitle}>{b.title}</Text>
               </View>
             );
@@ -228,6 +269,11 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: 10,
+  },
+  headingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
   },
   cardHeading: {
     fontSize: 15.5,
@@ -305,8 +351,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     paddingHorizontal: 10,
     borderRadius: 99,
-    borderBottomWidth: 1.5,
-    borderBottomColor: '#FDE68A',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
     ...Shadows.pill,
     elevation: 2,
   },
@@ -330,18 +376,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.softSky,
     borderWidth: 1,
     borderColor: Colors.softSkyBorder,
-    opacity: 0.54,
+    opacity: 0.56,
   },
   badgeUnlocked: {
     opacity: 1,
     backgroundColor: '#FEF9C3',
     borderWidth: 1.5,
     borderColor: Colors.gold,
-    borderBottomWidth: 2.5,
-    borderBottomColor: '#D97706',
     ...Shadows.pill,
     shadowColor: Colors.goldDeep,
   },
-  badgeEm: { fontSize: 24, marginBottom: 4 },
+  badgeIconWrap: {
+    marginBottom: 6,
+  },
   badgeTitle: { fontSize: 12, fontWeight: '800', color: Colors.ink },
 });

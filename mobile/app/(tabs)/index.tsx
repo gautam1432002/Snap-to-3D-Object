@@ -152,6 +152,7 @@ export default function PanoramicTabsScreen() {
         ref={pagerRef}
         horizontal
         pagingEnabled
+        scrollEnabled={false}
         showsHorizontalScrollIndicator={false}
         bounces={false}
         scrollEventThrottle={16}

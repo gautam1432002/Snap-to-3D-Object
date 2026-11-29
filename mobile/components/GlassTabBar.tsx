@@ -127,9 +127,9 @@ function LiquidTabSlot({
 }
 
 export interface GlassTabBarProps {
-  /** Continuous page index (`0..3`) synchronized with horizontal ScrollView swipes. */
+  /** Continuous page index (`0..3`) synchronized with horizontal ScrollView animations. */
   scrollProgress: SharedValue<number>;
-  /** Shared UI-thread lock (`1` while dock owns pointer position; cleared on user pager drag). */
+  /** Shared UI-thread lock (`1` while dock owns pointer position; cleared when glide ends). */
   isDockControlledSV: SharedValue<number>;
   /** Target index (`0..3`) when dock initiated navigation. */
   dockTargetIdxSV: SharedValue<number>;
@@ -139,9 +139,9 @@ export interface GlassTabBarProps {
 
 /**
  * True iOS Free-Drag → Drop-to-Navigate Liquid Glass Dock + Black Circular Camera Orb:
- * - Dragging moves ONLY the elevated dark pointer freely under the thumb (zero page/hill jerk)
- * - Hovering illuminates icon + active-only white label with selection haptics
- * - Releasing (dropping) spring-snaps pointer and smoothly glides foreground + parallax world
+ * - Non-blocking bottom atmospheric scrim + multi-layer drop-shadow halo behind dock & orb
+ * - Zero stray hairline views or mismatched per-side borders on Android
+ * - Dragging moves ONLY the dark pointer freely; dropping glides to the selected page
  */
 export function GlassTabBar({
   scrollProgress,
@@ -166,7 +166,6 @@ export function GlassTabBar({
   const dragLiftSV = useSharedValue(0);
   const cameraScale = useSharedValue(1);
 
-  // Sync pointer freely when dragging/tapping from dock, or track scrollProgress during swipes
   const visualProgress = useDerivedValue(() => {
     if (isDraggingSV.value === 1 || isDockControlledSV.value === 1) {
       return pointerProgressSV.value;
@@ -235,7 +234,6 @@ export function GlassTabBar({
             ? clamp(Math.round(pointerProgressSV.value), 0, DOCK_TABS.length - 1)
             : clamp(Math.floor(grantXRef.current / tw), 0, DOCK_TABS.length - 1);
 
-          // Ensure smooth start from current resting visual progress on quick tap
           if (!hasDraggedRef.current) {
             pointerProgressSV.value = scrollProgress.value;
           }
@@ -297,81 +295,104 @@ export function GlassTabBar({
     }
   };
 
+  const bottomPad = Math.max(insets.bottom, 10) + 6;
+
   return (
-    <View
-      style={[styles.dockRow, { bottom: Math.max(insets.bottom, 10) + 6 }]}
-      pointerEvents="box-none"
-    >
-      {/* Outer Dock Shadow Shell (NO overflow: hidden) */}
-      <View style={styles.capsuleOuterShadow}>
-        {/* Inner Clipped Frosted Glass Capsule Surface */}
-        <View style={styles.capsuleFrostedBg} pointerEvents="none">
-          <LinearGradient
-            colors={['rgba(255, 255, 255, 0.96)', 'rgba(234, 246, 255, 0.86)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.topSpecularHairline} />
-        </View>
+    <View style={styles.bottomZone} pointerEvents="box-none">
+      {/* Subtle Non-Blocking Atmospheric Scrim */}
+      <LinearGradient
+        colors={['rgba(11, 29, 53, 0)', 'rgba(11, 29, 53, 0.14)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={[styles.bottomScrim, { height: bottomPad + 98 }]}
+        pointerEvents="none"
+      />
 
-        {/* Scrubbable & Tappable Tabs Track */}
-        <View
-          style={styles.tabsRow}
-          onLayout={handleLayout}
-          pointerEvents="box-only"
-          {...panResponder.panHandlers}
-        >
-          {tabWidth > 0 && (
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.liquidPointer, { width: tabWidth }, pointerAnimStyle]}
+      <View style={[styles.dockRow, { bottom: bottomPad }]} pointerEvents="box-none">
+        {/* 4-Tab Frosted Capsule + Soft Offset Shadow Halo */}
+        <View style={styles.capsuleWrap}>
+          <View style={styles.capsuleHalo} pointerEvents="none" />
+          <View style={styles.capsuleOuterShadow}>
+            <View style={styles.capsuleFrostedBg} pointerEvents="none">
+              <LinearGradient
+                colors={['rgba(255, 255, 255, 0.97)', 'rgba(234, 246, 255, 0.88)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 0, y: 1 }}
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
+
+            <View
+              style={styles.tabsRow}
+              onLayout={handleLayout}
+              pointerEvents="box-only"
+              {...panResponder.panHandlers}
             >
-              <View style={styles.pointerRim} />
-            </Animated.View>
-          )}
+              {tabWidth > 0 && (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[styles.liquidPointer, { width: tabWidth }, pointerAnimStyle]}
+                />
+              )}
 
-          {DOCK_TABS.map((tab, idx) => (
-            <LiquidTabSlot
-              key={tab.key}
-              tab={tab}
-              index={idx}
-              visualProgress={visualProgress}
-            />
-          ))}
+              {DOCK_TABS.map((tab, idx) => (
+                <LiquidTabSlot
+                  key={tab.key}
+                  tab={tab}
+                  index={idx}
+                  visualProgress={visualProgress}
+                />
+              ))}
+            </View>
+          </View>
         </View>
-      </View>
 
-      {/* Pure Jet-Black Circular Camera Button (62×62) */}
-      <Animated.View style={[styles.cameraOuterShadow, cameraAnimStyle]}>
-        <Pressable
-          onPress={() => router.push('/workflow')}
-          onPressIn={() => {
-            cameraScale.value = withSpring(0.92, { damping: 14, stiffness: 280 });
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          }}
-          onPressOut={() => {
-            cameraScale.value = withSpring(1, { damping: 14, stiffness: 240 });
-          }}
-          style={styles.cameraInnerRing}
-          accessibilityLabel="Scan Real Object"
-        >
-          <LinearGradient
-            colors={['#262D3D', '#090D16']}
-            start={{ x: 0.15, y: 0 }}
-            end={{ x: 0.85, y: 1 }}
-            style={styles.cameraGradient}
-          >
-            <View style={styles.cameraTopSheen} pointerEvents="none" />
-            <Camera size={24} color={Colors.white} strokeWidth={2.25} />
-          </LinearGradient>
-        </Pressable>
-      </Animated.View>
+        {/* Pure Jet-Black Circular Camera Orb (62×62) + Deep Shadow Halo */}
+        <Animated.View style={[styles.cameraWrap, cameraAnimStyle]}>
+          <View style={styles.cameraHalo} pointerEvents="none" />
+          <View style={styles.cameraOuterShadow}>
+            <Pressable
+              onPress={() => router.push('/workflow')}
+              onPressIn={() => {
+                cameraScale.value = withSpring(0.92, { damping: 14, stiffness: 280 });
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+              }}
+              onPressOut={() => {
+                cameraScale.value = withSpring(1, { damping: 14, stiffness: 240 });
+              }}
+              style={styles.cameraInnerRing}
+              accessibilityLabel="Scan Real Object"
+            >
+              <LinearGradient
+                colors={['#262D3D', '#090D16']}
+                start={{ x: 0.15, y: 0 }}
+                end={{ x: 0.85, y: 1 }}
+                style={styles.cameraGradient}
+              >
+                <Camera size={24} color={Colors.white} strokeWidth={2.25} />
+              </LinearGradient>
+            </Pressable>
+          </View>
+        </Animated.View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  bottomZone: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 50,
+  },
+  bottomScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   dockRow: {
     position: 'absolute',
     left: 16,
@@ -379,15 +400,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    zIndex: 50,
+  },
+  capsuleWrap: {
+    flex: 1,
+    height: 64,
+    position: 'relative',
+  },
+  capsuleHalo: {
+    position: 'absolute',
+    top: 5,
+    bottom: -5,
+    left: 3,
+    right: 3,
+    borderRadius: 34,
+    backgroundColor: 'rgba(10, 30, 56, 0.16)',
   },
   capsuleOuterShadow: {
     flex: 1,
-    height: 64,
     borderRadius: 32,
     padding: 5,
-    backgroundColor: Colors.glassWhite,
-    ...Shadows.dock,
+    backgroundColor: Colors.white,
+    shadowColor: '#0A1E38',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
+    elevation: 24,
     position: 'relative',
   },
   capsuleFrostedBg: {
@@ -398,18 +435,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderRadius: 32,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: Colors.glassRim,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 34, 56, 0.08)',
     backgroundColor: Colors.glassWhite,
-  },
-  topSpecularHairline: {
-    position: 'absolute',
-    top: 1,
-    left: 18,
-    right: 18,
-    height: 1.5,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 1)',
   },
   tabsRow: {
     flex: 1,
@@ -425,15 +453,6 @@ const styles = StyleSheet.create({
     borderRadius: 27,
     backgroundColor: Colors.black,
     ...Shadows.pointer,
-  },
-  pointerRim: {
-    position: 'absolute',
-    top: 1.5,
-    left: 12,
-    right: 12,
-    height: 1.2,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   tabSlot: {
     flex: 1,
@@ -461,12 +480,30 @@ const styles = StyleSheet.create({
     color: Colors.white,
     letterSpacing: 0.15,
   },
+  cameraWrap: {
+    width: 62,
+    height: 62,
+    position: 'relative',
+  },
+  cameraHalo: {
+    position: 'absolute',
+    top: 5,
+    bottom: -5,
+    left: 1,
+    right: 1,
+    borderRadius: 33,
+    backgroundColor: 'rgba(10, 30, 56, 0.18)',
+  },
   cameraOuterShadow: {
     width: 62,
     height: 62,
     borderRadius: 31,
     backgroundColor: '#090D16',
-    ...Shadows.dock,
+    shadowColor: '#0A1E38',
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
+    elevation: 24,
   },
   cameraInnerRing: {
     flex: 1,
@@ -479,15 +516,5 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
-  },
-  cameraTopSheen: {
-    position: 'absolute',
-    top: 2,
-    left: 14,
-    right: 14,
-    height: 1.5,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255, 255, 255, 0.34)',
   },
 });

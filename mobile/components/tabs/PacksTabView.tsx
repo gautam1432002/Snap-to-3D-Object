@@ -16,7 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { ArrowRight, Clock, Ruler } from 'lucide-react-native';
+import { ArrowRight, Clock, Ruler, Lightbulb, Scissors } from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { SAMPLE_TEMPLATES, SampleTemplate } from '../../utils/sampleTemplates';
@@ -107,8 +107,9 @@ function PackTemplateCard({
             </View>
 
             <View style={styles.tipBox}>
+              <Lightbulb size={14} color={Colors.fold} strokeWidth={2.3} />
               <Text style={styles.tipText} numberOfLines={2}>
-                💡 {tpl.buildTip}
+                {tpl.buildTip}
               </Text>
             </View>
 
@@ -171,7 +172,10 @@ export const PacksTabView = React.memo(function PacksTabView() {
       ))}
 
       <PaperSheet style={styles.craftNote}>
-        <Text style={styles.craftNoteTitle}>✂️ Paper & Folding Tip</Text>
+        <View style={styles.noteTitleRow}>
+          <Scissors size={14} color={Colors.ink} strokeWidth={2.3} />
+          <Text style={styles.craftNoteTitle}>Paper & Folding Tip</Text>
+        </View>
         <Text style={styles.craftNoteText}>
           Print at 100% scale on 180–250 gsm matte cardstock and lightly score blue dashed fold lines before creasing.
         </Text>
@@ -210,8 +214,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 999,
-    borderBottomWidth: 2,
-    borderBottomColor: Colors.paperBottomLip,
+    borderWidth: 1,
+    borderColor: 'rgba(15, 34, 56, 0.06)',
     ...Shadows.pill,
   },
   countPillText: {
@@ -287,6 +291,9 @@ const styles = StyleSheet.create({
     color: Colors.muted,
   },
   tipBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: Colors.softSky,
     borderWidth: 1,
     borderColor: Colors.softSkyBorder,
@@ -295,6 +302,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
   },
   tipText: {
+    flex: 1,
     fontSize: 11.5,
     lineHeight: 16,
     fontWeight: '600',
@@ -319,8 +327,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 13,
     borderRadius: 999,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.18)',
     ...Shadows.pill,
     shadowColor: '#090D16',
   },
@@ -330,8 +336,13 @@ const styles = StyleSheet.create({
     color: Colors.white,
   },
   craftNote: {
-    gap: 4,
+    gap: 5,
     padding: 14,
+  },
+  noteTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   craftNoteTitle: {
     fontSize: 13.5,

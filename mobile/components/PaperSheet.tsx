@@ -30,8 +30,8 @@ const INNER_STYLE_KEYS = new Set<keyof ViewStyle>([
 
 /**
  * Two-Layer Android/iOS Depth Card:
- * - Outer opaque white shell casts `Shadows.card` (zero `overflow: 'hidden'`, never clips elevation)
- * - Inner clipped container renders crisp `1px` white top specular highlight + `2.5px` bottom lip
+ * - Outer opaque white shell casts `Shadows.card` (zero `overflow: 'hidden'`)
+ * - Inner clipped container uses clean uniform `borderWidth: 1` with zero stray hairlines
  */
 export function PaperSheet({ children, style, elevated = false }: PaperSheetProps) {
   const flat = (StyleSheet.flatten(style) || {}) as ViewStyle;
@@ -69,7 +69,6 @@ export function PaperSheet({ children, style, elevated = false }: PaperSheetProp
           innerOverrides,
         ]}
       >
-        <View style={styles.topSpecular} pointerEvents="none" />
         {children}
       </View>
     </View>
@@ -92,23 +91,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: Colors.white,
     padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 1)',
-    borderLeftWidth: 1,
-    borderLeftColor: 'rgba(255, 255, 255, 0.96)',
-    borderRightWidth: 1,
-    borderRightColor: 'rgba(255, 255, 255, 0.96)',
-    borderBottomWidth: 2.5,
-    borderBottomColor: Colors.paperBottomLip,
-    position: 'relative',
-  },
-  topSpecular: {
-    position: 'absolute',
-    top: 0,
-    left: 14,
-    right: 14,
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 34, 56, 0.06)',
   },
   flexOne: {
     flex: 1,

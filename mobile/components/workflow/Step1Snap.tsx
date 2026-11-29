@@ -8,7 +8,15 @@ import {
   ScrollView,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { Camera, Image as ImageIcon } from 'lucide-react-native';
+import {
+  Camera,
+  Image as ImageIcon,
+  RotateCcw,
+  Navigation,
+  Footprints,
+  Sparkles,
+  Coffee,
+} from 'lucide-react-native';
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
@@ -40,9 +48,31 @@ export function Step1Snap({
       ? SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES]
       : SAMPLE_TEMPLATES.crossing;
 
+  const SAMPLES = [
+    {
+      id: 'crossing' as const,
+      label: 'Crossing',
+      renderIcon: (c: string) => <Navigation size={13} color={c} strokeWidth={2.3} />,
+    },
+    {
+      id: 'sneaker' as const,
+      label: 'Sneaker',
+      renderIcon: (c: string) => <Footprints size={13} color={c} strokeWidth={2.3} />,
+    },
+    {
+      id: 'fox' as const,
+      label: 'Fox',
+      renderIcon: (c: string) => <Sparkles size={13} color={c} strokeWidth={2.3} />,
+    },
+    {
+      id: 'boba' as const,
+      label: 'Boba',
+      renderIcon: (c: string) => <Coffee size={13} color={c} strokeWidth={2.3} />,
+    },
+  ];
+
   return (
     <View style={styles.container}>
-      {/* Bright White Sunlit Viewfinder Stage Card */}
       <PaperSheet style={styles.stageCard}>
         <View style={styles.viewportInner}>
           <View style={[styles.corner, styles.cornerTL]} />
@@ -77,9 +107,10 @@ export function Step1Snap({
             onPress={onConfirm}
           />
           <CraftButton
-            title="↺ Retake Photo"
+            title="Retake Photo"
             variant="soft"
             small
+            icon={<RotateCcw size={15} color={Colors.ink} strokeWidth={2.3} />}
             onPress={onRetake}
           />
         </View>
@@ -105,14 +136,7 @@ export function Step1Snap({
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chipRow}
             >
-              {(
-                [
-                  { id: 'crossing', label: '🚸 Crossing' },
-                  { id: 'sneaker', label: '👟 Sneaker' },
-                  { id: 'fox', label: '🦊 Fox' },
-                  { id: 'boba', label: '🧋 Boba' },
-                ] as const
-              ).map((item) => {
+              {SAMPLES.map((item) => {
                 const active = (selectedSampleId || 'crossing') === item.id;
                 return (
                   <TouchableOpacity
@@ -121,6 +145,7 @@ export function Step1Snap({
                     style={[styles.chip, active && styles.chipActive]}
                     activeOpacity={0.8}
                   >
+                    {item.renderIcon(active ? Colors.white : Colors.ink)}
                     <Text style={[styles.chipText, active && styles.chipTextActive]}>
                       {item.label}
                     </Text>
@@ -201,6 +226,9 @@ const styles = StyleSheet.create({
   },
   chipRow: { gap: 8 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingVertical: 7,
     paddingHorizontal: 13,
     borderRadius: 999,

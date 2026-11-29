@@ -17,6 +17,14 @@ import Animated, {
   withSpring,
   Easing,
 } from 'react-native-reanimated';
+import {
+  WifiOff,
+  RefreshCw,
+  Settings,
+  AlertTriangle,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react-native';
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
@@ -95,7 +103,6 @@ export function Step2Cutout({
 
   return (
     <View style={styles.container}>
-      {/* Pure White Cutout Stage Card with Soft Sky Checkerboard */}
       <PaperSheet style={styles.stageCard}>
         <View style={styles.viewportInner}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -124,7 +131,7 @@ export function Step2Cutout({
             </View>
           ) : uploadError ? (
             <View style={styles.centerBox}>
-              <Text style={{ fontSize: 36 }}>📡</Text>
+              <WifiOff size={32} color={Colors.dangerText} strokeWidth={2.2} />
               <Text style={styles.errorTitle}>Scan Failed</Text>
               <Text style={styles.errorDesc}>{uploadError}</Text>
             </View>
@@ -142,7 +149,6 @@ export function Step2Cutout({
             </Animated.View>
           )}
 
-          {/* Diagonal Light Shimmer Sweep Overlay */}
           {isReady && (
             <View pointerEvents="none" style={styles.shimmerClip}>
               <Animated.View style={[styles.shimmerBeam, shimmerStyle]}>
@@ -169,16 +175,18 @@ export function Step2Cutout({
           <Text style={styles.errorCardBody}>{uploadError}</Text>
           <View style={styles.btnRow}>
             <CraftButton
-              title="🔄 Retry"
+              title="Retry"
               variant="primary"
               small
+              icon={<RefreshCw size={14} color={Colors.white} strokeWidth={2.3} />}
               onPress={onRetryScan}
               style={{ flex: 1 }}
             />
             <CraftButton
-              title="⚙️ Edit Server IP"
+              title="Edit Server IP"
               variant="soft"
               small
+              icon={<Settings size={14} color={Colors.ink} strokeWidth={2.3} />}
               onPress={onEditServerUrl}
               style={{ flex: 1 }}
             />
@@ -188,7 +196,8 @@ export function Step2Cutout({
 
       {isRealPhoto && aiSource === 'fallback' && aiWarning && !uploadError && (
         <View style={styles.warnBanner}>
-          <Text style={styles.warnText}>⚠️ {aiWarning}</Text>
+          <AlertTriangle size={15} color="#B45309" strokeWidth={2.3} />
+          <Text style={styles.warnText}>{aiWarning}</Text>
         </View>
       )}
 
@@ -205,7 +214,6 @@ export function Step2Cutout({
         </PaperSheet>
       )}
 
-      {/* Actions */}
       <CraftButton
         title="Preview in Crisp 3D"
         variant="primary"
@@ -215,18 +223,20 @@ export function Step2Cutout({
 
       <View style={styles.btnRow}>
         <CraftButton
-          title="↺ Retake"
+          title="Retake"
           variant="soft"
           small
+          icon={<RotateCcw size={14} color={Colors.ink} strokeWidth={2.3} />}
           onPress={onRetake}
           style={{ flex: 0.85 }}
         />
         {isRealPhoto && !isProcessingUpload && !uploadError && (
           <CraftButton
-            title={isPolishing ? 'Polishing...' : '✨ AI Edge Polish'}
+            title={isPolishing ? 'Polishing...' : 'AI Edge Polish'}
             variant="soft"
             small
             loading={isPolishing}
+            icon={<Sparkles size={14} color={Colors.fold} strokeWidth={2.3} />}
             onPress={onPolish}
             style={{ flex: 1.3 }}
           />
@@ -320,11 +330,15 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   warnBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     backgroundColor: '#FEF3C7',
     borderRadius: 16,
     padding: 10,
   },
   warnText: {
+    flex: 1,
     fontSize: 11.5,
     fontWeight: '600',
     color: '#92400E',

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { RotateCw, RotateCcw, Layers, ChevronLeft } from 'lucide-react-native';
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
@@ -89,7 +90,6 @@ export function Step3Studio3D({
 
   return (
     <View style={styles.container}>
-      {/* Bright Daylight Three.js Stage Inside Pure White Card */}
       <PaperSheet style={styles.stageCard}>
         <View style={styles.viewportInner}>
           <NativeWebView
@@ -111,24 +111,24 @@ export function Step3Studio3D({
             }}
           />
 
-          {/* Floating White Frosted Spin / Reset Pills */}
           <View style={styles.glassControls}>
             <TouchableOpacity
               onPress={toggleSpin}
               style={[styles.glassBtn, spin && styles.glassBtnOn]}
             >
+              <RotateCw size={12} color={spin ? Colors.white : Colors.ink} strokeWidth={2.4} />
               <Text style={[styles.glassBtnText, spin && styles.glassBtnTextOn]}>
-                ⟳ Spin
+                Spin
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={resetCam} style={styles.glassBtn}>
-              <Text style={styles.glassBtnText}>↺ Reset</Text>
+              <RotateCcw size={12} color={Colors.ink} strokeWidth={2.4} />
+              <Text style={styles.glassBtnText}>Reset</Text>
             </TouchableOpacity>
           </View>
         </View>
       </PaperSheet>
 
-      {/* Unfold Scrubber + Size & Stand Pills */}
       <PaperSheet style={styles.controlsCard}>
         <CraftSlider
           label="Folded 3D ↔ Flat Paper"
@@ -165,8 +165,13 @@ export function Step3Studio3D({
             style={[styles.standPill, includeStand && styles.standPillOn]}
             activeOpacity={0.85}
           >
+            <Layers
+              size={13}
+              color={includeStand ? Colors.white : Colors.muted}
+              strokeWidth={2.3}
+            />
             <Text style={[styles.standText, includeStand && styles.standTextOn]}>
-              {includeStand ? '🪧 Stand On' : 'Stand Off'}
+              {includeStand ? 'Stand On' : 'Stand Off'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -179,9 +184,10 @@ export function Step3Studio3D({
       />
 
       <CraftButton
-        title="‹ Back to Cutout"
+        title="Back to Cutout"
         variant="soft"
         small
+        icon={<ChevronLeft size={16} color={Colors.ink} strokeWidth={2.4} />}
         onPress={onBack}
       />
     </View>
@@ -214,7 +220,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    backgroundColor: 'rgba(255, 255, 255, 0.90)',
     borderWidth: 1,
     borderColor: Colors.white,
     shadowColor: Colors.skyShadow,
@@ -224,6 +230,9 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   glassBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingVertical: 5,
     paddingHorizontal: 12,
     borderRadius: 999,
@@ -248,9 +257,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: Colors.softSkyBorder,
+    paddingTop: 6,
   },
   sizeRow: {
     flex: 1,
@@ -277,6 +284,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   standPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingVertical: 8,
     paddingHorizontal: 13,
     borderRadius: 999,
