@@ -20,10 +20,8 @@ import Animated, {
 import {
   WifiOff,
   RefreshCw,
-  Settings,
   AlertTriangle,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react-native';
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';

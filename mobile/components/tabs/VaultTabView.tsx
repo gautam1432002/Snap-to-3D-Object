@@ -9,6 +9,7 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
@@ -76,24 +77,52 @@ export const VaultTabView = React.memo(function VaultTabView({
         <Text style={styles.vaultTitle}>Craft Vault</Text>
 
         <View style={styles.summaryRow}>
-          <View style={styles.summaryPill}>
-            <OrigamiCubeIcon size={15} />
-            <Text style={styles.summaryText}>{creations.length} Saved</Text>
+          <View style={styles.summaryPillOuter}>
+            <LinearGradient
+              colors={['#FFFFFF', '#EEF5FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.summaryPill}
+            >
+              <OrigamiCubeIcon size={16} />
+              <Text style={styles.summaryText}>{creations.length} Saved</Text>
+            </LinearGradient>
           </View>
-          <View style={styles.summaryPill}>
-            <RibbonBadgeIcon size={15} />
-            <Text style={styles.summaryText}>{builtCount} Built</Text>
+          <View style={styles.summaryPillOuter}>
+            <LinearGradient
+              colors={['#FFFFFF', '#EEF5FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.summaryPill}
+            >
+              <RibbonBadgeIcon size={16} />
+              <Text style={styles.summaryText}>{builtCount} Built</Text>
+            </LinearGradient>
           </View>
-          <View style={styles.summaryPill}>
-            <PrintSheetIcon size={15} />
-            <Text style={styles.summaryText}>{paperPref}</Text>
+          <View style={styles.summaryPillOuter}>
+            <LinearGradient
+              colors={['#FFFFFF', '#EEF5FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.summaryPill}
+            >
+              <PrintSheetIcon size={16} />
+              <Text style={styles.summaryText}>{paperPref}</Text>
+            </LinearGradient>
           </View>
         </View>
 
         {creations.length === 0 ? (
           <PaperSheet elevated style={styles.emptyCard}>
-            <View style={styles.emptyBadge}>
-              <ScissorsLiftIcon size={34} />
+            <View style={styles.emptyBadgeShadow}>
+              <LinearGradient
+                colors={['#E4F2FF', '#CBE6FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.emptyBadge}
+              >
+                <ScissorsLiftIcon size={36} />
+              </LinearGradient>
             </View>
             <Text style={styles.emptyTitle}>Your Craft Vault is empty</Text>
             <Text style={styles.emptyDesc}>
@@ -133,7 +162,12 @@ export const VaultTabView = React.memo(function VaultTabView({
                         <Trash2 size={14} color={Colors.dangerText} />
                       </TouchableOpacity>
 
-                      <View style={styles.thumbBox}>
+                      <LinearGradient
+                        colors={['#F2F8FF', '#DCEEFF']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.thumbBox}
+                      >
                         {c.trimmedBase64 || c.trimmedUrl ? (
                           <Image
                             source={{ uri: c.trimmedBase64 || c.trimmedUrl || '' }}
@@ -143,9 +177,9 @@ export const VaultTabView = React.memo(function VaultTabView({
                         ) : tpl ? (
                           <SvgXml xml={tpl.svgMarkup} width={84} height={84} />
                         ) : (
-                          <ScissorsLiftIcon size={34} />
+                          <ScissorsLiftIcon size={36} />
                         )}
-                      </View>
+                      </LinearGradient>
 
                       <Text style={styles.cardTitle} numberOfLines={1}>
                         {c.name}
@@ -186,9 +220,14 @@ export const VaultTabView = React.memo(function VaultTabView({
       >
         <View style={styles.backdrop}>
           <PaperSheet elevated style={styles.modalCard}>
-            <View style={styles.modalTrashBadge}>
+            <LinearGradient
+              colors={['#FFEBEF', '#FFD6DC']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.modalTrashBadge}
+            >
               <Trash2 size={28} color={Colors.dangerText} strokeWidth={2.2} />
-            </View>
+            </LinearGradient>
             <Text style={styles.modalTitle}>Delete this craft?</Text>
             <Text style={styles.modalDesc}>
               Remove "{pendingDelete?.name}" from your Craft Vault?
@@ -235,19 +274,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  summaryPill: {
+  summaryPillOuter: {
     flex: 1,
+    borderRadius: 999,
+    backgroundColor: Colors.white,
+    ...Shadows.pill,
+  },
+  summaryPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: Colors.white,
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(15, 34, 56, 0.06)',
-    ...Shadows.pill,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
   },
   summaryText: {
     fontSize: 11.5,
@@ -259,14 +301,19 @@ const styles = StyleSheet.create({
     paddingVertical: 30,
     paddingHorizontal: 18,
   },
+  emptyBadgeShadow: {
+    borderRadius: 24,
+    marginBottom: 14,
+    ...Shadows.pill,
+  },
   emptyBadge: {
-    width: 66,
-    height: 66,
-    borderRadius: 22,
-    backgroundColor: Colors.softSky,
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
   emptyTitle: {
     fontSize: 16.5,
@@ -307,10 +354,9 @@ const styles = StyleSheet.create({
   },
   thumbBox: {
     height: 104,
-    borderRadius: 18,
-    backgroundColor: Colors.softSky,
-    borderWidth: 1,
-    borderColor: Colors.softSkyBorder,
+    borderRadius: 20,
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -356,10 +402,11 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   modalTrashBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: Colors.dangerBg,
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,

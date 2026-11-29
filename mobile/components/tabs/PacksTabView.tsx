@@ -7,6 +7,7 @@ import {
   Pressable,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   FadeInDown,
@@ -62,8 +63,15 @@ function PackTemplateCard({
         >
           <PaperSheet elevated style={styles.packCard}>
             <View style={styles.packTopRow}>
-              <View style={styles.svgBox}>
-                <SvgXml xml={tpl.svgMarkup} width={76} height={76} />
+              <View style={styles.svgBoxShadow}>
+                <LinearGradient
+                  colors={['#F2F8FF', '#DCEEFF']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.svgBox}
+                >
+                  <SvgXml xml={tpl.svgMarkup} width={76} height={76} />
+                </LinearGradient>
               </View>
 
               <View style={styles.packInfo}>
@@ -108,7 +116,7 @@ function PackTemplateCard({
             </View>
 
             <View style={styles.tipBox}>
-              <MakerBadgeIcon size={18} />
+              <MakerBadgeIcon size={20} />
               <Text style={styles.tipText} numberOfLines={2}>
                 {tpl.buildTip}
               </Text>
@@ -118,9 +126,16 @@ function PackTemplateCard({
               <Text style={styles.styleLabel}>
                 {tpl.moldStyle === 'block' ? '3D Hollow Block' : 'Crisp Standee'}
               </Text>
-              <View style={styles.openPill}>
-                <Text style={styles.openPillText}>Open in 3D</Text>
-                <ArrowRight size={13} color={Colors.white} strokeWidth={2.6} />
+              <View style={styles.openPillOuter}>
+                <LinearGradient
+                  colors={['#222B3B', '#0D121C']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.openPill}
+                >
+                  <Text style={styles.openPillText}>Open in 3D</Text>
+                  <ArrowRight size={13} color={Colors.white} strokeWidth={2.6} />
+                </LinearGradient>
               </View>
             </View>
           </PaperSheet>
@@ -158,8 +173,15 @@ export const PacksTabView = React.memo(function PacksTabView() {
           <Text style={styles.packsTitle}>Craft Packs</Text>
           <Text style={styles.packsSub}>Instant 3D ready-to-fold templates</Text>
         </View>
-        <View style={styles.countPill}>
-          <Text style={styles.countPillText}>{PACK_LIST.length} Ready</Text>
+        <View style={styles.countPillOuter}>
+          <LinearGradient
+            colors={['#FFFFFF', '#EEF5FF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.countPill}
+          >
+            <Text style={styles.countPillText}>{PACK_LIST.length} Ready</Text>
+          </LinearGradient>
         </View>
       </View>
 
@@ -174,7 +196,7 @@ export const PacksTabView = React.memo(function PacksTabView() {
 
       <PaperSheet style={styles.craftNote}>
         <View style={styles.noteTitleRow}>
-          <ScissorsLiftIcon size={18} />
+          <ScissorsLiftIcon size={19} />
           <Text style={styles.craftNoteTitle}>Paper & Folding Tip</Text>
         </View>
         <Text style={styles.craftNoteText}>
@@ -210,14 +232,17 @@ const styles = StyleSheet.create({
     color: '#123956',
     marginTop: 1,
   },
-  countPill: {
+  countPillOuter: {
+    borderRadius: 999,
     backgroundColor: Colors.white,
+    ...Shadows.pill,
+  },
+  countPill: {
     paddingVertical: 7,
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(15, 34, 56, 0.06)',
-    ...Shadows.pill,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
   },
   countPillText: {
     fontSize: 12,
@@ -233,13 +258,17 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: 'center',
   },
+  svgBoxShadow: {
+    borderRadius: 22,
+    ...Shadows.pill,
+    elevation: 4,
+  },
   svgBox: {
     width: 90,
     height: 90,
-    borderRadius: 20,
-    backgroundColor: Colors.softSky,
-    borderWidth: 1,
-    borderColor: Colors.softSkyBorder,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -298,7 +327,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.softSky,
     borderWidth: 1,
     borderColor: Colors.softSkyBorder,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: 8,
     paddingHorizontal: 11,
   },
@@ -320,16 +349,19 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.muted,
   },
+  openPillOuter: {
+    borderRadius: 999,
+    backgroundColor: '#0D121C',
+    ...Shadows.pill,
+    shadowColor: '#090D16',
+  },
   openPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: Colors.black,
     paddingVertical: 8,
     paddingHorizontal: 13,
     borderRadius: 999,
-    ...Shadows.pill,
-    shadowColor: '#090D16',
   },
   openPillText: {
     fontSize: 11.5,

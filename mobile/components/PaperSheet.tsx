@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle, StyleProp } from 'react-native';
-import { Colors, Radii, Shadows } from '../constants/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Colors, Shadows } from '../constants/theme';
 
 interface PaperSheetProps {
   children: React.ReactNode;
@@ -28,10 +29,12 @@ const INNER_STYLE_KEYS = new Set<keyof ViewStyle>([
   'columnGap',
 ]);
 
+const CLAY_RADIUS = 28;
+
 /**
- * Two-Layer Android/iOS Depth Card:
- * - Outer opaque white shell casts `Shadows.card` (zero `overflow: 'hidden'`)
- * - Inner clipped container uses clean uniform `borderWidth: 1` with zero stray hairlines
+ * 3D Claymorphic Two-Layer Cushion Card:
+ * - Outer opaque shell casts `Shadows.card` (zero `overflow: 'hidden'`)
+ * - Inner clipped cushion uses a soft `#FFFFFF -> #F3F8FF` clay gradient with uniform `1.5px` rim
  */
 export function PaperSheet({ children, style, elevated = false }: PaperSheetProps) {
   const flat = (StyleSheet.flatten(style) || {}) as ViewStyle;
@@ -50,7 +53,7 @@ export function PaperSheet({ children, style, elevated = false }: PaperSheetProp
   });
 
   const stretchInner = flat.flex !== undefined || flat.height !== undefined;
-  const radius = typeof flat.borderRadius === 'number' ? flat.borderRadius : Radii.lg;
+  const radius = typeof flat.borderRadius === 'number' ? flat.borderRadius : CLAY_RADIUS;
 
   return (
     <View
@@ -69,6 +72,15 @@ export function PaperSheet({ children, style, elevated = false }: PaperSheetProp
           innerOverrides,
         ]}
       >
+        {!flat.backgroundColor && (
+          <LinearGradient
+            colors={['#FFFFFF', '#F3F8FF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
+        )}
         {children}
       </View>
     </View>
@@ -78,21 +90,21 @@ export function PaperSheet({ children, style, elevated = false }: PaperSheetProp
 const styles = StyleSheet.create({
   outerShadow: {
     backgroundColor: Colors.white,
-    borderRadius: Radii.lg,
+    borderRadius: CLAY_RADIUS,
     ...Shadows.card,
   },
   outerShadowHigh: {
-    elevation: 10,
+    elevation: 11,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.16,
-    shadowRadius: 20,
+    shadowRadius: 22,
   },
   innerClip: {
     overflow: 'hidden',
     backgroundColor: Colors.white,
     padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 34, 56, 0.06)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
   },
   flexOne: {
     flex: 1,

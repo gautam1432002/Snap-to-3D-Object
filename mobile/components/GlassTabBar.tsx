@@ -17,16 +17,19 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withSequence,
   withSpring,
+  withTiming,
+  Easing,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { Camera } from 'lucide-react-native';
 import { Colors, Shadows } from '../constants/theme';
 import {
   NavHomeIcon,
   NavPacksIcon,
   NavVaultIcon,
   NavSetupIcon,
+  CameraLensIcon,
 } from './CraftIcons';
 
 export interface DockTabConfig {
@@ -39,28 +42,31 @@ export const DOCK_TABS: DockTabConfig[] = [
   {
     key: 'home',
     label: 'Home',
-    renderIcon: (active) => <NavHomeIcon size={21} active={active} />,
+    renderIcon: (active) => <NavHomeIcon size={22} active={active} />,
   },
   {
     key: 'packs',
     label: 'Packs',
-    renderIcon: (active) => <NavPacksIcon size={21} active={active} />,
+    renderIcon: (active) => <NavPacksIcon size={22} active={active} />,
   },
   {
     key: 'vault',
     label: 'Vault',
-    renderIcon: (active) => <NavVaultIcon size={21} active={active} />,
+    renderIcon: (active) => <NavVaultIcon size={22} active={active} />,
   },
   {
     key: 'setup',
     label: 'Setup',
-    renderIcon: (active) => <NavSetupIcon size={21} active={active} />,
+    renderIcon: (active) => <NavSetupIcon size={22} active={active} />,
   },
 ];
 
 const TAB_COUNT = DOCK_TABS.length;
-const DROP_SPRING = { damping: 18, stiffness: 320, mass: 0.65 };
-const LIFT_SPRING = { damping: 14, stiffness: 280 };
+const FOLLOW_SPRING = { damping: 34, stiffness: 460, mass: 0.45 };
+const DROP_SPRING = { damping: 20, stiffness: 220, mass: 0.78 };
+const LIFT_SPRING = { damping: 16, stiffness: 240, mass: 0.7 };
+const CAMERA_PRESS_SPRING = { damping: 15, stiffness: 300, mass: 0.7 };
+const CAMERA_RELEASE_SPRING = { damping: 12, stiffness: 210, mass: 0.75 };
 
 function clamp(val: number, min: number, max: number): number {
   'worklet';
@@ -85,27 +91,35 @@ function LiquidTabSlot({
     const p = proximity.value;
     return {
       transform: [
-        { translateY: interpolate(p, [0, 1], [0, -3.5], Extrapolation.CLAMP) },
-        { scale: interpolate(p, [0, 1], [1, 1.05], Extrapolation.CLAMP) },
+        { translateY: interpolate(p, [0, 1], [0, -4.5], Extrapolation.CLAMP) },
+        { scale: interpolate(p, [0, 1], [0.98, 1.07], Extrapolation.CLAMP) },
       ],
     };
   });
 
-  const inactiveIconOpacity = useAnimatedStyle(() => ({
-    opacity: interpolate(proximity.value, [0.25, 0.72], [1, 0], Extrapolation.CLAMP),
-  }));
+  const inactiveIconStyle = useAnimatedStyle(() => {
+    const p = proximity.value;
+    return {
+      opacity: interpolate(p, [0.15, 0.65], [1, 0], Extrapolation.CLAMP),
+      transform: [{ scale: interpolate(p, [0, 0.65], [1, 0.84], Extrapolation.CLAMP) }],
+    };
+  });
 
-  const activeIconOpacity = useAnimatedStyle(() => ({
-    opacity: interpolate(proximity.value, [0.25, 0.72], [0, 1], Extrapolation.CLAMP),
-  }));
+  const activeIconStyle = useAnimatedStyle(() => {
+    const p = proximity.value;
+    return {
+      opacity: interpolate(p, [0.22, 0.76], [0, 1], Extrapolation.CLAMP),
+      transform: [{ scale: interpolate(p, [0.22, 1], [0.82, 1.03], Extrapolation.CLAMP) }],
+    };
+  });
 
   const labelStyle = useAnimatedStyle(() => {
     const p = proximity.value;
     return {
-      opacity: interpolate(p, [0.48, 0.9], [0, 1], Extrapolation.CLAMP),
+      opacity: interpolate(p, [0.38, 0.88], [0, 1], Extrapolation.CLAMP),
       transform: [
-        { scale: interpolate(p, [0.45, 1], [0.76, 1], Extrapolation.CLAMP) },
-        { translateY: interpolate(p, [0.45, 1], [3, 0], Extrapolation.CLAMP) },
+        { scale: interpolate(p, [0.35, 1], [0.72, 1], Extrapolation.CLAMP) },
+        { translateY: interpolate(p, [0.35, 1], [5, 0], Extrapolation.CLAMP) },
       ],
     };
   });
@@ -113,10 +127,10 @@ function LiquidTabSlot({
   return (
     <View style={styles.tabSlot} pointerEvents="none">
       <Animated.View style={[styles.iconStack, iconWrapStyle]} pointerEvents="none">
-        <Animated.View style={[styles.iconLayer, inactiveIconOpacity]} pointerEvents="none">
+        <Animated.View style={[styles.iconLayer, inactiveIconStyle]} pointerEvents="none">
           {tab.renderIcon(false)}
         </Animated.View>
-        <Animated.View style={[styles.iconLayer, activeIconOpacity]} pointerEvents="none">
+        <Animated.View style={[styles.iconLayer, activeIconStyle]} pointerEvents="none">
           {tab.renderIcon(true)}
         </Animated.View>
       </Animated.View>
@@ -143,10 +157,10 @@ export interface GlassTabBarProps {
 }
 
 /**
- * Native UI-Thread Free-Drag → Drop-to-Navigate Liquid Glass Dock + Black Circular Camera Orb:
- * - Powered by `react-native-gesture-handler` (`Gesture.Race(panGesture, tapGesture)`) + Reanimated UI worklets
- * - Zero JS-thread drag lag or child-view `locationX` coordinate jumps
- * - Duotone graphical SVG nav icons (`CraftIcons.tsx`) inside a deeply shadowed frosted white pill
+ * Silky Native UI-Thread Free-Drag → Drop-to-Navigate Liquid Glass Dock + Clay Camera Orb:
+ * - Critically damped finger following + velocity-reactive liquid stretch (`scaleX` / `scaleY`)
+ * - Smooth skeleton-to-clay icon crossfade & organic spring-settled drop transition
+ * - Cushioned touch-down response on both the 4-tab capsule and matte-black clay Camera Orb
  */
 export function GlassTabBar({
   scrollProgress,
@@ -164,6 +178,9 @@ export function GlassTabBar({
   const pointerX = useSharedValue(0);
   const isDraggingSV = useSharedValue(0);
   const dragLiftSV = useSharedValue(0);
+  const velStretchSV = useSharedValue(0);
+  const tapSquishSV = useSharedValue(0);
+  const capsuleTouchSV = useSharedValue(0);
   const lastHoveredSV = useSharedValue(0);
   const cameraScale = useSharedValue(1);
 
@@ -188,16 +205,24 @@ export function GlassTabBar({
 
   const composedGesture = useMemo(() => {
     const panGesture = Gesture.Pan()
-      .minDistance(4)
+      .minDistance(2)
+      .onBegin(() => {
+        'worklet';
+        capsuleTouchSV.value = withSpring(1, LIFT_SPRING);
+      })
       .onStart((e) => {
         'worklet';
         const w = barWidthSV.value;
         if (w <= 0) return;
         const sw = w / TAB_COUNT;
 
+        if (isDockControlledSV.value === 0) {
+          pointerX.value = scrollProgress.value * sw;
+        }
         isDraggingSV.value = 1;
         isDockControlledSV.value = 1;
-        pointerX.value = clamp(e.x - sw * 0.5, 0, sw * (TAB_COUNT - 1));
+        const targetX = clamp(e.x - sw * 0.5, 0, sw * (TAB_COUNT - 1));
+        pointerX.value = withSpring(targetX, FOLLOW_SPRING);
         dragLiftSV.value = withSpring(1, LIFT_SPRING);
 
         const hoveredIdx = clamp(Math.floor(e.x / sw), 0, TAB_COUNT - 1);
@@ -212,7 +237,11 @@ export function GlassTabBar({
         if (w <= 0) return;
         const sw = w / TAB_COUNT;
 
-        pointerX.value = clamp(e.x - sw * 0.5, 0, sw * (TAB_COUNT - 1));
+        const targetX = clamp(e.x - sw * 0.5, 0, sw * (TAB_COUNT - 1));
+        pointerX.value = withSpring(targetX, FOLLOW_SPRING);
+
+        const speedNorm = clamp(Math.abs(e.velocityX) / 2200, 0, 1);
+        velStretchSV.value = speedNorm;
 
         const hoveredIdx = clamp(Math.floor(e.x / sw), 0, TAB_COUNT - 1);
         if (hoveredIdx !== lastHoveredSV.value) {
@@ -220,7 +249,7 @@ export function GlassTabBar({
           runOnJS(handleHoverChange)(hoveredIdx);
         }
       })
-      .onEnd(() => {
+      .onEnd((e) => {
         'worklet';
         const w = barWidthSV.value;
         if (w <= 0) return;
@@ -232,16 +261,23 @@ export function GlassTabBar({
         dockTargetIdxSV.value = targetIdx;
         lastHoveredSV.value = targetIdx;
 
+        capsuleTouchSV.value = withSpring(0, DROP_SPRING);
         dragLiftSV.value = withSpring(0, DROP_SPRING);
-        pointerX.value = withSpring(targetIdx * sw, DROP_SPRING);
+        velStretchSV.value = withSpring(0, { damping: 14, stiffness: 190 });
+        pointerX.value = withSpring(targetIdx * sw, {
+          ...DROP_SPRING,
+          velocity: clamp(e.velocityX * 0.2, -900, 900),
+        });
         runOnJS(handleDropSelect)(targetIdx);
       })
       .onFinalize(() => {
         'worklet';
-        const w = barWidthSV.value;
+        capsuleTouchSV.value = withSpring(0, DROP_SPRING);
+        velStretchSV.value = withSpring(0, { damping: 14, stiffness: 190 });
         if (isDraggingSV.value === 1) {
           isDraggingSV.value = 0;
           dragLiftSV.value = withSpring(0, DROP_SPRING);
+          const w = barWidthSV.value;
           if (w > 0) {
             const sw = w / TAB_COUNT;
             const targetIdx = clamp(Math.round(pointerX.value / sw), 0, TAB_COUNT - 1);
@@ -255,8 +291,13 @@ export function GlassTabBar({
 
     const tapGesture = Gesture.Tap()
       .maxDuration(260)
+      .onBegin(() => {
+        'worklet';
+        capsuleTouchSV.value = withSpring(1, LIFT_SPRING);
+      })
       .onEnd((e, success) => {
         'worklet';
+        capsuleTouchSV.value = withSpring(0, DROP_SPRING);
         if (!success) return;
         const w = barWidthSV.value;
         if (w <= 0) return;
@@ -272,12 +313,26 @@ export function GlassTabBar({
         lastHoveredSV.value = targetIdx;
 
         dragLiftSV.value = withSpring(0, DROP_SPRING);
+        tapSquishSV.value = withSequence(
+          withTiming(1, { duration: 100, easing: Easing.out(Easing.quad) }),
+          withSpring(0, { damping: 14, stiffness: 200 })
+        );
         pointerX.value = withSpring(targetIdx * sw, DROP_SPRING);
         runOnJS(handleDropSelect)(targetIdx);
+      })
+      .onFinalize(() => {
+        'worklet';
+        capsuleTouchSV.value = withSpring(0, DROP_SPRING);
       });
 
     return Gesture.Race(panGesture, tapGesture);
   }, [handleHoverChange, handleDropSelect]);
+
+  const capsuleScaleStyle = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(capsuleTouchSV.value, [0, 1], [1, 0.988]) },
+    ],
+  }));
 
   const pointerAnimStyle = useAnimatedStyle(() => {
     const w = barWidthSV.value;
@@ -290,15 +345,20 @@ export function GlassTabBar({
         ? pointerX.value
         : scrollProgress.value * sw;
     const lift = dragLiftSV.value;
+    const vel = velStretchSV.value;
+    const squish = tapSquishSV.value;
+
+    const stretchX = 1 + lift * 0.045 + vel * 0.075 + squish * 0.08;
+    const stretchY = 1 - lift * 0.03 - vel * 0.045 - squish * 0.05;
 
     return {
       opacity: 1,
       width: sw,
       transform: [
         { translateX: tx },
-        { translateY: interpolate(lift, [0, 1], [0, -2.5]) },
-        { scaleX: interpolate(lift, [0, 1], [1, 1.05]) },
-        { scaleY: interpolate(lift, [0, 1], [1, 0.96]) },
+        { translateY: interpolate(lift, [0, 1], [0, -3]) },
+        { scaleX: stretchX },
+        { scaleY: stretchY },
       ],
       shadowOpacity: interpolate(lift, [0, 1], [0.28, 0.44]),
       shadowRadius: interpolate(lift, [0, 1], [10, 16]),
@@ -306,7 +366,10 @@ export function GlassTabBar({
   });
 
   const cameraAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: cameraScale.value }],
+    transform: [
+      { scale: cameraScale.value },
+      { translateY: interpolate(cameraScale.value, [0.91, 1], [1.5, 0], Extrapolation.CLAMP) },
+    ],
   }));
 
   const handleLayout = (e: LayoutChangeEvent) => {
@@ -333,15 +396,15 @@ export function GlassTabBar({
       />
 
       <View style={[styles.dockRow, { bottom: bottomPad }]} pointerEvents="box-none">
-        {/* 4-Tab Frosted Capsule + Deep Drop-Shadow Halo */}
-        <View style={styles.capsuleWrap}>
+        {/* 4-Tab Plump Claymorphic Capsule + Soft Cushion Touch Scale */}
+        <Animated.View style={[styles.capsuleWrap, capsuleScaleStyle]}>
           <View style={styles.capsuleHalo} pointerEvents="none" />
           <View style={styles.capsuleOuterShadow}>
             <View style={styles.capsuleFrostedBg} pointerEvents="none">
               <LinearGradient
-                colors={['rgba(255, 255, 255, 0.97)', 'rgba(234, 246, 255, 0.88)']}
+                colors={['rgba(255, 255, 255, 0.98)', 'rgba(232, 244, 255, 0.92)']}
                 start={{ x: 0, y: 0 }}
-                end={{ x: 0, y: 1 }}
+                end={{ x: 1, y: 1 }}
                 style={StyleSheet.absoluteFill}
               />
             </View>
@@ -351,7 +414,14 @@ export function GlassTabBar({
                 <Animated.View
                   pointerEvents="none"
                   style={[styles.liquidPointer, pointerAnimStyle]}
-                />
+                >
+                  <LinearGradient
+                    colors={['#263042', '#0D121C']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.pointerClayFill}
+                  />
+                </Animated.View>
 
                 {DOCK_TABS.map((tab, idx) => (
                   <LiquidTabSlot
@@ -364,31 +434,31 @@ export function GlassTabBar({
               </View>
             </GestureDetector>
           </View>
-        </View>
+        </Animated.View>
 
-        {/* Pure Jet-Black Circular Camera Orb (62×62) + Deep Shadow Halo */}
+        {/* Matte-Black Clay Circular Camera Orb (62×62) + White Clay Lens */}
         <Animated.View style={[styles.cameraWrap, cameraAnimStyle]}>
           <View style={styles.cameraHalo} pointerEvents="none" />
           <View style={styles.cameraOuterShadow}>
             <Pressable
               onPress={() => router.push('/workflow')}
               onPressIn={() => {
-                cameraScale.value = withSpring(0.92, { damping: 14, stiffness: 280 });
+                cameraScale.value = withSpring(0.91, CAMERA_PRESS_SPRING);
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
               }}
               onPressOut={() => {
-                cameraScale.value = withSpring(1, { damping: 14, stiffness: 240 });
+                cameraScale.value = withSpring(1, CAMERA_RELEASE_SPRING);
               }}
               style={styles.cameraInnerRing}
               accessibilityLabel="Scan Real Object"
             >
               <LinearGradient
-                colors={['#262D3D', '#090D16']}
+                colors={['#2C3547', '#0B0F18']}
                 start={{ x: 0.15, y: 0 }}
                 end={{ x: 0.85, y: 1 }}
                 style={styles.cameraGradient}
               >
-                <Camera size={24} color={Colors.white} strokeWidth={2.25} />
+                <CameraLensIcon size={29} tone="light" />
               </LinearGradient>
             </Pressable>
           </View>
@@ -470,8 +540,12 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     borderRadius: 27,
-    backgroundColor: Colors.black,
+    backgroundColor: '#0D121C',
     ...Shadows.pointer,
+  },
+  pointerClayFill: {
+    flex: 1,
+    borderRadius: 27,
   },
   tabSlot: {
     flex: 1,
@@ -517,7 +591,7 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: '#090D16',
+    backgroundColor: '#0B0F18',
     shadowColor: '#0A1E38',
     shadowOffset: { width: 0, height: 14 },
     shadowOpacity: 0.28,

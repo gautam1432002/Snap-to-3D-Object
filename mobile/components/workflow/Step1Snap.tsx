@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import {
-  Camera,
   Image as ImageIcon,
   RotateCcw,
   Navigation,

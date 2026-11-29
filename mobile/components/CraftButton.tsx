@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   StyleProp,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -43,8 +44,11 @@ interface CraftButtonProps {
 const PRESS_SPRING = { damping: 16, stiffness: 260, mass: 0.7 };
 
 /**
- * Sunlit tactile pill CTA with two-layer Android elevation + UI-thread Reanimated spring press physics.
- * Uses uniform borders and clean pill fills with zero stray Android hairlines.
+ * Claymorphic Pill CTA Button with UI-thread Reanimated spring press physics:
+ * - `primary`: Sculpted matte-black `#222B3B -> #0D121C` clay capsule with plump white `→` clay disc
+ * - `soft` / `secondary` / `paper`: Sunlit creamy-white clay pill with uniform highlight rim
+ * - `teal`: Sculpted royal-blue clay capsule
+ * - `danger`: Soft coral clay pill
  */
 export function CraftButton({
   title,
@@ -81,13 +85,13 @@ export function CraftButton({
     ? styles.tealOuterShadow
     : styles.softOuterShadow;
 
-  const innerSurfaceStyle = isPrimary
-    ? styles.primarySurface
-    : isDanger
-    ? styles.dangerSurface
+  const gradColors: [string, string] = isPrimary
+    ? ['#222B3B', '#0D121C']
     : isTeal
-    ? styles.tealSurface
-    : styles.softSurface;
+    ? ['#5EA8FF', '#246BFD']
+    : isDanger
+    ? ['#FFEBEF', '#FFD6DC']
+    : ['#FFFFFF', '#EEF5FF'];
 
   const textColorStyle =
     isPrimary || isTeal
@@ -119,9 +123,17 @@ export function CraftButton({
           styles.innerBase,
           small && styles.small,
           showCircleArrow && styles.baseWithArrow,
-          innerSurfaceStyle,
+          !isPrimary && !isTeal && !isDanger && styles.softBorder,
         ]}
       >
+        <LinearGradient
+          colors={gradColors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+
         {loading ? (
           <ActivityIndicator
             size="small"
@@ -139,8 +151,15 @@ export function CraftButton({
                 {title}
               </Text>
             </View>
-            <View style={styles.arrowCircle}>
-              <ArrowRight size={18} color={Colors.black} strokeWidth={2.5} />
+            <View style={styles.arrowCircleOuter}>
+              <LinearGradient
+                colors={['#FFFFFF', '#EAF2FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.arrowCircle}
+              >
+                <ArrowRight size={18} color={Colors.black} strokeWidth={2.5} />
+              </LinearGradient>
             </View>
           </View>
         ) : (
@@ -162,12 +181,12 @@ export function CraftButton({
 const styles = StyleSheet.create({
   primaryOuterShadow: {
     borderRadius: 999,
-    backgroundColor: Colors.black,
+    backgroundColor: '#0D121C',
     shadowColor: '#090D16',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.34,
     shadowRadius: 18,
-    elevation: 10,
+    elevation: 11,
   },
   softOuterShadow: {
     borderRadius: 999,
@@ -178,7 +197,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: Colors.fold,
     ...Shadows.hero,
-    elevation: 8,
+    elevation: 9,
   },
   dangerOuterShadow: {
     borderRadius: 999,
@@ -196,6 +215,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 999,
     overflow: 'hidden',
+    position: 'relative',
   },
   baseWithArrow: {
     paddingVertical: 7,
@@ -207,19 +227,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  primarySurface: {
-    backgroundColor: Colors.black,
-  },
-  softSurface: {
-    backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: Colors.softSkyBorder,
-  },
-  tealSurface: {
-    backgroundColor: Colors.fold,
-  },
-  dangerSurface: {
-    backgroundColor: Colors.dangerBg,
+  softBorder: {
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
   },
   disabled: {
     opacity: 0.52,
@@ -237,18 +247,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
   },
-  arrowCircle: {
+  arrowCircleOuter: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.white,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 4,
+  },
+  arrowCircle: {
+    flex: 1,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.22,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
   },
   text: {
     fontSize: 15,

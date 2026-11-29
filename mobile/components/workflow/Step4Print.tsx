@@ -20,9 +20,7 @@ import Svg, {
 import {
   Sparkles,
   AlertTriangle,
-  Printer,
   ChevronLeft,
-  ClipboardList,
   X,
   Timer,
   CheckCircle2,

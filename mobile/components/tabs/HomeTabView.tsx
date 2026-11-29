@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import {
   View,
   Text,
@@ -19,7 +19,12 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient as SvgLinearGradient,
+  Stop,
+} from 'react-native-svg';
 import { SvgXml } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { ArrowRight } from 'lucide-react-native';
@@ -40,13 +45,13 @@ import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const PASTEL_BARS: Array<[string, string]> = [
-  ['#7DD3FC', '#38BDF8'], // Mon
-  ['#86EFAC', '#34D399'], // Tue
-  ['#F9A8D4', '#C084FC'], // Wed
-  ['#FDBA74', '#FB923C'], // Thu
-  ['#C4B5FD', '#818CF8'], // Fri
-  ['#93C5FD', '#3B82F6'], // Sat
-  ['#6EE7B7', '#10B981'], // Sun
+  ['#8CE0FF', '#38BDF8'], // Mon
+  ['#95F7BD', '#22C55E'], // Tue
+  ['#FBCFE8', '#C084FC'], // Wed
+  ['#FED7AA', '#FB923C'], // Thu
+  ['#DDD6FE', '#818CF8'], // Fri
+  ['#BFDBFE', '#3B82F6'], // Sat
+  ['#A7F3D0', '#10B981'], // Sun
 ];
 
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -55,7 +60,8 @@ interface BentoItem {
   id: string;
   title: string;
   sub: string;
-  tint: string;
+  gradColors: [string, string];
+  shadowColor: string;
   action: 'scan' | 'packs';
   icon: React.ReactNode;
 }
@@ -65,25 +71,28 @@ const FEATURE_BENTOS: BentoItem[] = [
     id: 'lift',
     title: 'Neural Lift',
     sub: 'Auto Cutout',
-    tint: '#E0F2FE',
+    gradColors: ['#E4F2FF', '#CBE6FF'],
+    shadowColor: '#246BFD',
     action: 'scan',
-    icon: <ScissorsLiftIcon size={25} />,
+    icon: <ScissorsLiftIcon size={27} />,
   },
   {
     id: 'crisp',
     title: 'Crisp 3D',
     sub: 'Live Unfold',
-    tint: '#FEF3C7',
+    gradColors: ['#FFF3D6', '#FFE2A8'],
+    shadowColor: '#D97706',
     action: 'packs',
-    icon: <OrigamiCubeIcon size={25} />,
+    icon: <OrigamiCubeIcon size={27} />,
   },
   {
     id: 'pdf',
     title: 'Exact PDF',
     sub: '1:1 A4 Scale',
-    tint: '#DCFCE7',
+    gradColors: ['#E3F9EB', '#C4F2D7'],
+    shadowColor: '#059669',
     action: 'packs',
-    icon: <PrintSheetIcon size={25} />,
+    icon: <PrintSheetIcon size={27} />,
   },
 ];
 
@@ -114,8 +123,22 @@ function TactileBentoCard({
         }}
         style={styles.bentoInnerClip}
       >
-        <View style={[styles.bentoBadge, { backgroundColor: item.tint }]}>
-          {item.icon}
+        <LinearGradient
+          colors={['#FFFFFF', '#F3F8FF']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        />
+        <View style={[styles.bentoBadgeShadow, { shadowColor: item.shadowColor }]}>
+          <LinearGradient
+            colors={item.gradColors}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.bentoBadge}
+          >
+            {item.icon}
+          </LinearGradient>
         </View>
         <Text style={styles.bentoTitle} numberOfLines={1}>
           {item.title}
@@ -145,6 +168,7 @@ export const HomeTabView = React.memo(function HomeTabView({
 }: HomeTabViewProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const ringProgress = useSharedValue(0);
 
   const liftedCount = Math.max(stats.objectsScanned, creations.length);
@@ -203,11 +227,18 @@ export const HomeTabView = React.memo(function HomeTabView({
       showsVerticalScrollIndicator={false}
       nestedScrollEnabled
     >
-      {/* Top Maker Greeting + Live API Indicator */}
+      {/* Top Maker Greeting + Live API Clay Indicator */}
       <View style={styles.headerRow}>
         <View style={styles.greetingLeft}>
-          <View style={styles.avatarCircle}>
-            <MakerBadgeIcon size={28} />
+          <View style={styles.avatarOuter}>
+            <LinearGradient
+              colors={['#FFD166', '#FF9F1C']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.avatarCircle}
+            >
+              <MakerBadgeIcon size={29} />
+            </LinearGradient>
           </View>
           <View>
             <Text style={styles.greetingTitle}>Hey, Maker!</Text>
@@ -218,10 +249,17 @@ export const HomeTabView = React.memo(function HomeTabView({
         <TouchableOpacity
           onPress={onOpenServerModal}
           activeOpacity={0.82}
-          style={styles.serverCircleBtn}
+          style={styles.serverOuter}
           accessibilityLabel="Server Status"
         >
-          <ServerNodeIcon size={21} />
+          <LinearGradient
+            colors={['#FFFFFF', '#EEF5FF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.serverCircleBtn}
+          >
+            <ServerNodeIcon size={22} />
+          </LinearGradient>
           <View
             style={[
               styles.liveDot,
@@ -238,10 +276,11 @@ export const HomeTabView = React.memo(function HomeTabView({
         </TouchableOpacity>
       </View>
 
-      {/* Royal-Blue Hero Goal Card */}
+      {/* Claymorphic Royal-Blue Hero Goal Card */}
       <View style={styles.heroOuterShadow}>
         <LinearGradient
-          colors={[Colors.heroBlueStart, Colors.heroBlueEnd]}
+          colors={['#5EA8FF', '#2B6EF5', '#1D55D8']}
+          locations={[0, 0.55, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroInnerClip}
@@ -250,7 +289,7 @@ export const HomeTabView = React.memo(function HomeTabView({
             <View style={{ flex: 1 }}>
               <View style={styles.heroKickerRow}>
                 <View style={styles.kickerIconBadge}>
-                  <ScissorsLiftIcon size={15} />
+                  <ScissorsLiftIcon size={16} />
                 </View>
                 <Text style={styles.heroOverline}>Weekly Craft Goal</Text>
               </View>
@@ -261,55 +300,89 @@ export const HomeTabView = React.memo(function HomeTabView({
             </View>
 
             <View style={styles.ringWrap}>
-              <Svg width={92} height={92} viewBox="0 0 92 92">
+              <Svg width={94} height={94} viewBox="0 0 94 94">
+                <Defs>
+                  <SvgLinearGradient id={`ring_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <Stop offset="0%" stopColor="#FFD166" />
+                    <Stop offset="100%" stopColor="#FF9F1C" />
+                  </SvgLinearGradient>
+                </Defs>
                 <Circle
-                  cx={46}
-                  cy={46}
+                  cx={47}
+                  cy={47}
                   r={ringR}
                   stroke="rgba(255,255,255,0.24)"
-                  strokeWidth={8}
+                  strokeWidth={9}
                   fill="none"
                 />
                 <AnimatedCircle
-                  cx={46}
-                  cy={46}
+                  cx={47}
+                  cy={47}
                   r={ringR}
-                  stroke={Colors.gold}
-                  strokeWidth={8}
+                  stroke={`url(#ring_${uid})`}
+                  strokeWidth={9}
                   strokeLinecap="round"
                   fill="none"
                   strokeDasharray={`${ringCirc} ${ringCirc}`}
                   animatedProps={animatedRingProps}
-                  transform="rotate(-90 46 46)"
+                  transform="rotate(-90 47 47)"
                 />
               </Svg>
               <View style={styles.ringCenterIcon}>
-                <OrigamiCubeIcon size={28} />
+                <OrigamiCubeIcon size={30} />
               </View>
-              <View style={styles.pctBadge}>
-                <Text style={styles.pctBadgeText}>{goalPct}%</Text>
+              <View style={styles.pctBadgeOuter}>
+                <LinearGradient
+                  colors={['#FFB020', '#FF7A00']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.pctBadge}
+                >
+                  <Text style={styles.pctBadgeText}>{goalPct}%</Text>
+                </LinearGradient>
               </View>
             </View>
           </View>
 
           <View style={styles.heroPillsRow}>
-            <View style={styles.heroPill}>
-              <ScissorsLiftIcon size={14} />
-              <Text style={styles.heroPillText}>{liftedCount} Lifted</Text>
+            <View style={styles.heroPillOuter}>
+              <LinearGradient
+                colors={['#FFFFFF', '#EEF5FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroPill}
+              >
+                <ScissorsLiftIcon size={16} />
+                <Text style={styles.heroPillText}>{liftedCount} Lifted</Text>
+              </LinearGradient>
             </View>
-            <View style={styles.heroPill}>
-              <OrigamiCubeIcon size={14} />
-              <Text style={styles.heroPillText}>{builtCount} Built</Text>
+            <View style={styles.heroPillOuter}>
+              <LinearGradient
+                colors={['#FFFFFF', '#EEF5FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroPill}
+              >
+                <OrigamiCubeIcon size={16} />
+                <Text style={styles.heroPillText}>{builtCount} Built</Text>
+              </LinearGradient>
             </View>
-            <View style={styles.heroPill}>
-              <StreakFlameIcon size={14} />
-              <Text style={styles.heroPillText}>{streakDays}d Streak</Text>
+            <View style={styles.heroPillOuter}>
+              <LinearGradient
+                colors={['#FFFFFF', '#EEF5FF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroPill}
+              >
+                <StreakFlameIcon size={16} />
+                <Text style={styles.heroPillText}>{streakDays}d Streak</Text>
+              </LinearGradient>
             </View>
           </View>
         </LinearGradient>
       </View>
 
-      {/* Jet-Black Scan Real Object CTA Card */}
+      {/* Jet-Black Clay Scan Real Object CTA Card */}
       <PaperSheet elevated style={styles.spotlightCard}>
         <Text style={styles.spotlightTitle}>Snap & Fold in 3D!</Text>
         <Text style={styles.spotlightSub}>
@@ -323,10 +396,15 @@ export const HomeTabView = React.memo(function HomeTabView({
         />
       </PaperSheet>
 
-      {/* Smart "Continue Building" Card */}
+      {/* Smart "Continue Building" Clay Card */}
       {latestCraft && (
         <PaperSheet elevated style={styles.continueCard}>
-          <View style={styles.continueThumb}>
+          <LinearGradient
+            colors={['#EAF5FF', '#D5EAFF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.continueThumb}
+          >
             {latestCraft.trimmedBase64 || latestCraft.trimmedUrl ? (
               <Image
                 source={{ uri: latestCraft.trimmedBase64 || latestCraft.trimmedUrl || '' }}
@@ -336,9 +414,9 @@ export const HomeTabView = React.memo(function HomeTabView({
             ) : latestTpl ? (
               <SvgXml xml={latestTpl.svgMarkup} width={52} height={52} />
             ) : (
-              <ScissorsLiftIcon size={28} />
+              <ScissorsLiftIcon size={30} />
             )}
-          </View>
+          </LinearGradient>
 
           <View style={styles.continueMeta}>
             <Text style={styles.continueOverline}>CONTINUE BUILDING</Text>
@@ -362,15 +440,22 @@ export const HomeTabView = React.memo(function HomeTabView({
                 },
               });
             }}
-            style={styles.resumePill}
+            style={styles.resumePillOuter}
           >
-            <Text style={styles.resumePillText}>Resume 3D</Text>
-            <ArrowRight size={13} color={Colors.white} strokeWidth={2.6} />
+            <LinearGradient
+              colors={['#5EA8FF', '#246BFD']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.resumePill}
+            >
+              <Text style={styles.resumePillText}>Resume 3D</Text>
+              <ArrowRight size={13} color={Colors.white} strokeWidth={2.6} />
+            </LinearGradient>
           </TouchableOpacity>
         </PaperSheet>
       )}
 
-      {/* What Foldly Builds — 3-Column Feature Showcase Bento Strip */}
+      {/* What Foldly Builds — 3 Clay Cushion Feature Cards */}
       <View style={styles.secHead}>
         <Text style={styles.secTitle}>What Foldly Builds</Text>
         <TouchableOpacity onPress={onGoToPacks} activeOpacity={0.75}>
@@ -394,7 +479,7 @@ export const HomeTabView = React.memo(function HomeTabView({
         ))}
       </View>
 
-      {/* Weekly Craft Activity Card */}
+      {/* Weekly Craft Activity Clay Tubes Card */}
       <PaperSheet elevated style={styles.activityCard}>
         <View style={styles.activityHead}>
           <Text style={styles.activityTitle}>Your Craft Activity</Text>
@@ -405,7 +490,7 @@ export const HomeTabView = React.memo(function HomeTabView({
           {WEEK_DAYS.map((day, i) => {
             const count = dayCounts[i];
             const visualRatio =
-              count > 0 ? Math.max(0.32, count / maxDayCount) : 0.24 + (i % 3) * 0.14;
+              count > 0 ? Math.max(0.34, count / maxDayCount) : 0.26 + (i % 3) * 0.14;
             const barH = Math.round(visualRatio * 74);
             const isToday = i === todayIdx;
             const colors = PASTEL_BARS[i];
@@ -414,20 +499,29 @@ export const HomeTabView = React.memo(function HomeTabView({
               <View key={day} style={styles.barCol}>
                 <View style={styles.barSlot}>
                   {isToday && (
-                    <View style={styles.activeCountPill}>
-                      <Text style={styles.activeCountText}>{count}</Text>
+                    <View style={styles.activeCountOuter}>
+                      <LinearGradient
+                        colors={['#5EA8FF', '#246BFD']}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.activeCountPill}
+                      >
+                        <Text style={styles.activeCountText}>{count}</Text>
+                      </LinearGradient>
                     </View>
                   )}
                   <View style={styles.barShadowWrap}>
                     <LinearGradient
                       colors={colors}
                       start={{ x: 0, y: 0 }}
-                      end={{ x: 0, y: 1 }}
+                      end={{ x: 1, y: 1 }}
                       style={[
                         styles.capsuleBar,
-                        { height: barH, opacity: count > 0 || isToday ? 1 : 0.68 },
+                        { height: barH, opacity: count > 0 || isToday ? 1 : 0.75 },
                       ]}
-                    />
+                    >
+                      <View style={styles.clayTubeGloss} pointerEvents="none" />
+                    </LinearGradient>
                   </View>
                 </View>
                 <Text style={[styles.dayLabel, isToday && styles.dayLabelActive]}>
@@ -457,16 +551,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 11,
   },
+  avatarOuter: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FF9F1C',
+    ...Shadows.pill,
+  },
   avatarCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: Colors.gold,
+    flex: 1,
+    borderRadius: 24,
     borderWidth: 2,
     borderColor: Colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Shadows.pill,
   },
   greetingTitle: {
     fontSize: 20,
@@ -479,35 +577,39 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#2A4E6E',
   },
-  serverCircleBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  serverOuter: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 34, 56, 0.06)',
-    alignItems: 'center',
-    justifyContent: 'center',
     position: 'relative',
     ...Shadows.pill,
   },
+  serverCircleBtn: {
+    flex: 1,
+    borderRadius: 23,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   liveDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
+    top: 6,
+    right: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     borderWidth: 1.5,
     borderColor: Colors.white,
   },
   heroOuterShadow: {
-    borderRadius: 28,
-    backgroundColor: Colors.heroBlueEnd,
+    borderRadius: 30,
+    backgroundColor: '#1D55D8',
     ...Shadows.hero,
   },
   heroInnerClip: {
-    borderRadius: 28,
+    borderRadius: 30,
     padding: 18,
     gap: 14,
     overflow: 'hidden',
@@ -521,20 +623,21 @@ const styles = StyleSheet.create({
   heroKickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
   },
   kickerIconBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    width: 24,
+    height: 24,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
+    ...Shadows.pill,
   },
   heroOverline: {
     fontSize: 13,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.95)',
+    color: 'rgba(255,255,255,0.96)',
   },
   heroCount: {
     fontSize: 38,
@@ -551,12 +654,12 @@ const styles = StyleSheet.create({
   heroCaption: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.86)',
+    color: 'rgba(255,255,255,0.88)',
     marginTop: 2,
   },
   ringWrap: {
-    width: 92,
-    height: 96,
+    width: 94,
+    height: 98,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -565,16 +668,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 29,
   },
-  pctBadge: {
+  pctBadgeOuter: {
     position: 'absolute',
     bottom: 0,
-    paddingVertical: 2,
-    paddingHorizontal: 9,
     borderRadius: 99,
-    backgroundColor: Colors.goldDeep,
+    ...Shadows.pill,
+  },
+  pctBadge: {
+    paddingVertical: 2.5,
+    paddingHorizontal: 10,
+    borderRadius: 99,
     borderWidth: 1.5,
     borderColor: Colors.white,
-    ...Shadows.pill,
   },
   pctBadgeText: {
     fontSize: 10.5,
@@ -585,17 +690,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 7,
   },
-  heroPill: {
+  heroPillOuter: {
     flex: 1,
+    borderRadius: 999,
+    backgroundColor: Colors.white,
+    ...Shadows.pill,
+  },
+  heroPill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: Colors.white,
-    paddingVertical: 7,
+    paddingVertical: 7.5,
     paddingHorizontal: 6,
     borderRadius: 999,
-    ...Shadows.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
   },
   heroPillText: {
     fontSize: 11,
@@ -631,10 +741,9 @@ const styles = StyleSheet.create({
   continueThumb: {
     width: 62,
     height: 62,
-    borderRadius: 18,
-    backgroundColor: Colors.softSky,
-    borderWidth: 1,
-    borderColor: Colors.softSkyBorder,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -658,16 +767,19 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.muted,
   },
+  resumePillOuter: {
+    borderRadius: 999,
+    backgroundColor: Colors.fold,
+    ...Shadows.pill,
+    shadowColor: '#246BFD',
+  },
   resumePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: Colors.fold,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: 999,
-    ...Shadows.pill,
-    shadowColor: '#246BFD',
   },
   resumePillText: {
     fontSize: 11.5,
@@ -696,27 +808,36 @@ const styles = StyleSheet.create({
   },
   bentoOuterShadow: {
     flex: 1,
-    borderRadius: 22,
+    borderRadius: 24,
     backgroundColor: Colors.white,
     ...Shadows.card,
   },
   bentoInnerClip: {
-    borderRadius: 22,
+    borderRadius: 24,
     overflow: 'hidden',
     backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 34, 56, 0.06)',
-    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
+    paddingVertical: 13,
     paddingHorizontal: 8,
     alignItems: 'center',
   },
+  bentoBadgeShadow: {
+    borderRadius: 16,
+    marginBottom: 8,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   bentoBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 7,
   },
   bentoTitle: {
     fontSize: 12,
@@ -765,14 +886,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
-  activeCountPill: {
+  activeCountOuter: {
     position: 'absolute',
     top: -22,
-    backgroundColor: Colors.fold,
-    paddingVertical: 2,
-    paddingHorizontal: 7,
     borderRadius: 99,
     ...Shadows.pill,
+  },
+  activeCountPill: {
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 99,
   },
   activeCountText: {
     color: Colors.white,
@@ -780,15 +903,23 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   barShadowWrap: {
-    borderRadius: 11,
+    borderRadius: 12,
     backgroundColor: 'transparent',
     ...Shadows.pill,
-    elevation: 3,
+    elevation: 4,
   },
   capsuleBar: {
-    width: 22,
-    borderRadius: 11,
+    width: 24,
+    borderRadius: 12,
     overflow: 'hidden',
+  },
+  clayTubeGloss: {
+    width: 6,
+    height: 12,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.56)',
+    marginTop: 4,
+    marginLeft: 4,
   },
   dayLabel: {
     fontSize: 11,

@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
@@ -113,22 +114,22 @@ export const SetupTabView = React.memo(function SetupTabView({
     {
       key: 'firstCutout' as const,
       title: 'Subject Lifter',
-      icon: <ScissorsLiftIcon size={28} />,
+      icon: <ScissorsLiftIcon size={30} />,
     },
     {
       key: 'crisp3d' as const,
       title: 'Crisp 3D',
-      icon: <OrigamiCubeIcon size={28} />,
+      icon: <OrigamiCubeIcon size={30} />,
     },
     {
       key: 'printer' as const,
       title: 'Print Master',
-      icon: <PrintSheetIcon size={28} />,
+      icon: <PrintSheetIcon size={30} />,
     },
     {
       key: 'masterFolder' as const,
       title: 'Master Folder',
-      icon: <TrophyCraftIcon size={28} />,
+      icon: <TrophyCraftIcon size={30} />,
     },
   ];
   const unlockedCount = BADGE_DEFS.filter((b) => badges[b.key]).length;
@@ -149,7 +150,7 @@ export const SetupTabView = React.memo(function SetupTabView({
 
       <PaperSheet elevated style={styles.card}>
         <View style={styles.headingRow}>
-          <ServerNodeIcon size={20} />
+          <ServerNodeIcon size={21} />
           <Text style={styles.cardHeading}>Backend Vision Server URL</Text>
         </View>
         <Text style={styles.cardSub}>
@@ -189,7 +190,7 @@ export const SetupTabView = React.memo(function SetupTabView({
       <PaperSheet elevated style={styles.paperRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.headingRow}>
-            <PrintSheetIcon size={20} />
+            <PrintSheetIcon size={21} />
             <Text style={styles.cardHeading}>Paper Format</Text>
           </View>
           <Text style={styles.cardSub}>Scale for exported PDF sheets</Text>
@@ -215,7 +216,7 @@ export const SetupTabView = React.memo(function SetupTabView({
       <PaperSheet elevated style={styles.card}>
         <View style={styles.statsHead}>
           <View style={styles.headingRow}>
-            <RibbonBadgeIcon size={20} />
+            <RibbonBadgeIcon size={21} />
             <Text style={styles.cardHeading}>Maker Badges</Text>
           </View>
           <View style={styles.countPill}>
@@ -232,10 +233,23 @@ export const SetupTabView = React.memo(function SetupTabView({
             return (
               <View
                 key={b.key}
-                style={[styles.badgeItem, unlocked && styles.badgeUnlocked]}
+                style={[styles.badgeOuter, unlocked && styles.badgeOuterUnlocked]}
               >
-                <View style={styles.badgeIconWrap}>{b.icon}</View>
-                <Text style={styles.badgeTitle}>{b.title}</Text>
+                <LinearGradient
+                  colors={
+                    unlocked ? ['#FFF9DB', '#FFE8A3'] : ['#F2F8FF', '#DFEEFF']
+                  }
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={[
+                    styles.badgeItem,
+                    !unlocked && styles.badgeLockedOpacity,
+                    unlocked && styles.badgeUnlockedBorder,
+                  ]}
+                >
+                  <View style={styles.badgeIconCushion}>{b.icon}</View>
+                  <Text style={styles.badgeTitle}>{b.title}</Text>
+                </LinearGradient>
               </View>
             );
           })}
@@ -359,26 +373,31 @@ const styles = StyleSheet.create({
     gap: 9,
     marginTop: 2,
   },
-  badgeItem: {
+  badgeOuter: {
     width: '48.3%',
-    borderRadius: 18,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    backgroundColor: Colors.softSky,
-    borderWidth: 1,
-    borderColor: Colors.softSkyBorder,
-    opacity: 0.56,
+    borderRadius: 20,
+    backgroundColor: Colors.white,
   },
-  badgeUnlocked: {
-    opacity: 1,
-    backgroundColor: '#FEF9C3',
-    borderWidth: 1.5,
-    borderColor: Colors.gold,
+  badgeOuterUnlocked: {
     ...Shadows.pill,
     shadowColor: Colors.goldDeep,
   },
-  badgeIconWrap: {
+  badgeItem: {
+    borderRadius: 20,
+    paddingVertical: 13,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.94)',
+  },
+  badgeLockedOpacity: {
+    opacity: 0.62,
+  },
+  badgeUnlockedBorder: {
+    borderColor: Colors.gold,
+    borderWidth: 1.5,
+  },
+  badgeIconCushion: {
     marginBottom: 6,
   },
   badgeTitle: { fontSize: 12, fontWeight: '800', color: Colors.ink },
