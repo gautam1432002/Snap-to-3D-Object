@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 380" width="1120" height="380">
+  <defs>
+    <linearGradient id="stageBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EAF6FF"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="sh" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0F2D55" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <rect width="1120" height="380" rx="26" fill="url(#stageBg)" stroke="#D5ECFF" stroke-width="2"/>
+  <text x="560" y="38" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="900" fill="#0F2238">COMPUTER VISION → NON-PUFFED 3D EXTRUSION &amp; GLSL CARDSTOCK SHADER</text>
+
+  <!-- Step 1: Alpha PNG + Chaikin Contour -->
+  <g transform="translate(38, 68)" filter="url(#sh)">
+    <rect x="0" y="0" width="235" height="270" rx="22" fill="#FFFFFF"/>
+    <text x="117" y="28" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#0F2238">1. Alpha PNG + Contour</text>
+    <rect x="22" y="44" width="191" height="162" rx="16" fill="#F6FBFF" stroke="#D5ECFF"/>
+    <!-- Polygon Outline -->
+    <polygon points="118,64 176,138 142,144 146,190 90,190 94,144 60,138" fill="#FEE2E2" stroke="#FF5A6E" stroke-width="2.5"/>
+    <!-- Vertices -->
+    <circle cx="118" cy="64" r="4" fill="#246BFD"/>
+    <circle cx="176" cy="138" r="4" fill="#246BFD"/>
+    <circle cx="142" cy="144" r="4" fill="#246BFD"/>
+    <circle cx="146" cy="190" r="4" fill="#246BFD"/>
+    <circle cx="90" cy="190" r="4" fill="#246BFD"/>
+    <circle cx="94" cy="144" r="4" fill="#246BFD"/>
+    <circle cx="60" cy="138" r="4" fill="#246BFD"/>
+    <text x="117" y="228" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#64748B">256px findContours + approxPolyDP</text>
+    <text x="117" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#246BFD">Chaikin Smooth · [{x, y}] ∈ [0, 1]</text>
+  </g>
+
+  <text x="297" y="206" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="900" fill="#246BFD">→</text>
+
+  <!-- Step 2: 3D ExtrudeGeometry Slab -->
+  <g transform="translate(322, 68)" filter="url(#sh)">
+    <rect x="0" y="0" width="440" height="270" rx="22" fill="#FFFFFF"/>
+    <text x="220" y="28" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#0F2238">2. Three.js r128 Crisp Slab (bevelEnabled: false)</text>
+
+    <!-- Turntable -->
+    <ellipse cx="154" cy="212" rx="108" ry="22" fill="#EAF6FF" stroke="#D5ECFF" stroke-width="2"/>
+    <ellipse cx="154" cy="208" rx="68" ry="12" fill="#0F2238" opacity="0.14"/>
+
+    <!-- Extruded Back & Side Wall -->
+    <polygon points="146,58 206,128 174,136 178,194 128,194 130,136 96,128" fill="#2EC4B6" stroke="#0F2238" stroke-width="2"/>
+    <!-- Front Textured Face -->
+    <polygon points="124,66 184,136 152,144 156,202 98,202 102,144 70,136" fill="#FFFFFF" stroke="#0F2238" stroke-width="2.2"/>
+    <polygon points="124,80 162,130 88,130" fill="#EF233C"/>
+    <rect x="118" y="132" width="14" height="58" fill="#1E293B"/>
+
+    <!-- Callout Annotations -->
+    <g transform="translate(262, 64)" font-family="system-ui, sans-serif" font-size="11">
+      <rect x="0" y="0" width="160" height="36" rx="10" fill="#F8FBFF" stroke="#D5ECFF"/>
+      <text x="10" y="16" font-weight="800" fill="#0F2238">Custom GLSL Shader</text>
+      <text x="10" y="30" font-size="9.5" fill="#64748B">abs(dot(N, V)) dual-face light</text>
+
+      <rect x="0" y="46" width="160" height="36" rx="10" fill="#F8FBFF" stroke="#D5ECFF"/>
+      <text x="10" y="62" font-weight="800" fill="#0F2238">EdgesGeometry Creases</text>
+      <text x="10" y="76" font-size="9.5" fill="#64748B">Sharp non-puffed folds</text>
+
+      <rect x="0" y="92" width="160" height="36" rx="10" fill="#F8FBFF" stroke="#D5ECFF"/>
+      <text x="10" y="108" font-weight="800" fill="#10B981">K-Means Edge Wall</text>
+      <text x="10" y="122" font-size="9.5" fill="#64748B">Sampled dominant border color</text>
+    </g>
+  </g>
+
+  <text x="786" y="206" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="900" fill="#246BFD">→</text>
+
+  <!-- Step 3: Damped Unfold (0% -> 100%) -->
+  <g transform="translate(812, 68)" filter="url(#sh)">
+    <rect x="0" y="0" width="270" height="270" rx="22" fill="#FFFFFF"/>
+    <text x="135" y="28" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#0F2238">3. 3D-to-2D Unfold (100%)</text>
+    <rect x="20" y="46" width="230" height="170" rx="16" fill="#F8FBFF" stroke="#D5ECFF"/>
+
+    <!-- Flattened Front + Back + Side Strip -->
+    <polygon points="74,68 106,124 42,124" fill="#FFFFFF" stroke="#FF5A6E" stroke-width="2"/>
+    <rect x="68" y="124" width="12" height="36" fill="#1E293B" stroke="#FF5A6E" stroke-width="1.5"/>
+
+    <polygon points="196,68 228,124 164,124" fill="#FFFFFF" stroke="#FF5A6E" stroke-width="2"/>
+    <rect x="190" y="124" width="12" height="36" fill="#1E293B" stroke="#FF5A6E" stroke-width="1.5"/>
+
+    <!-- Center Flat Side Strip -->
+    <rect x="52" y="176" width="166" height="22" fill="#A7F3D0" stroke="#246BFD" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <text x="135" y="242" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#0F2238">Smooth Damped Morph</text>
+  </g>
+</svg>

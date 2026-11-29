@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620">
+  <defs>
+    <linearGradient id="bgPlate" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0F8FF"/>
+      <stop offset="100%" stop-color="#E6F7F0"/>
+    </linearGradient>
+    <linearGradient id="phoneSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4FC3FF"/>
+      <stop offset="45%" stop-color="#C9EEFF"/>
+      <stop offset="100%" stop-color="#E5F9EA"/>
+    </linearGradient>
+    <linearGradient id="heroBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5EA8FF"/>
+      <stop offset="60%" stop-color="#2B6EF5"/>
+      <stop offset="100%" stop-color="#1D55D8"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#FF9F1C"/>
+    </linearGradient>
+    <linearGradient id="blackPill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#222B3B"/>
+      <stop offset="100%" stop-color="#0D121C"/>
+    </linearGradient>
+    <filter id="cardSh" x="-12%" y="-12%" width="124%" height="132%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0F2D55" flood-opacity="0.16"/>
+    </filter>
+    <filter id="dockSh" x="-15%" y="-20%" width="130%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0A1E38" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <rect width="1120" height="620" rx="28" fill="url(#bgPlate)" stroke="#D5ECFF" stroke-width="2"/>
+  <text x="560" y="38" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="900" fill="#0F2238">MOBILE UI PROTOTYPES · 3D CLAYMORPHISM + PANORAMIC SHELL + THREE.JS STUDIO</text>
+
+  <!-- ==================== SCREEN 1: HOME & LIQUID GLASS NAVBAR ==================== -->
+  <g transform="translate(46, 60)" filter="url(#cardSh)">
+    <rect x="0" y="0" width="310" height="534" rx="40" fill="#0F2238"/>
+    <rect x="8" y="8" width="294" height="518" rx="34" fill="url(#phoneSky)"/>
+    <!-- Bottom Rolling Mint Hill -->
+    <path d="M8,438 C85,405 180,455 302,422 L302,526 L8,526 Z" fill="#84E496"/>
+
+    <!-- Greeting Bar -->
+    <circle cx="42" cy="42" r="17" fill="url(#goldGrad)" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="42" y="47" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="900" fill="#FFFFFF">★</text>
+    <text x="68" y="39" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#0F2238">Hey, Maker!</text>
+    <text x="68" y="53" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#2A4E6E">Ready to craft in 3D?</text>
+    <circle cx="272" cy="42" r="16" fill="#FFFFFF"/>
+    <circle cx="282" cy="31" r="4.5" fill="#22C55E" stroke="#FFFFFF" stroke-width="1.5"/>
+
+    <!-- Royal Blue Hero Goal Card -->
+    <g transform="translate(22, 72)">
+      <rect x="0" y="0" width="266" height="134" rx="24" fill="url(#heroBlue)"/>
+      <text x="16" y="25" font-family="system-ui, sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF" opacity="0.9">WEEKLY CRAFT GOAL</text>
+      <text x="16" y="60" font-family="system-ui, sans-serif" font-size="32" font-weight="900" fill="#FFFFFF">3</text>
+      <text x="42" y="58" font-family="system-ui, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" opacity="0.75">/ 5</text>
+      <text x="16" y="77" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#FFFFFF" opacity="0.85">Objects crafted this week</text>
+
+      <!-- Golden Progress Ring -->
+      <circle cx="216" cy="44" r="27" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="6.5"/>
+      <circle cx="216" cy="44" r="27" fill="none" stroke="url(#goldGrad)" stroke-width="6.5" stroke-dasharray="115 170" stroke-linecap="round" transform="rotate(-90 216 44)"/>
+      <rect x="198" y="64" width="36" height="16" rx="8" fill="#FF8C00" stroke="#FFFFFF" stroke-width="1.2"/>
+      <text x="216" y="75.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" font-weight="800" fill="#FFFFFF">60%</text>
+
+      <!-- 3 White Clay Mini Pills -->
+      <rect x="14" y="96" width="75" height="24" rx="12" fill="#FFFFFF"/>
+      <text x="51" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">3 Lifted</text>
+      <rect x="95" y="96" width="75" height="24" rx="12" fill="#FFFFFF"/>
+      <text x="132" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">3 Built</text>
+      <rect x="176" y="96" width="76" height="24" rx="12" fill="#FFFFFF"/>
+      <text x="214" y="112" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">3d Streak</text>
+    </g>
+
+    <!-- Spotlight CTA Card -->
+    <g transform="translate(22, 218)">
+      <rect x="0" y="0" width="266" height="108" rx="24" fill="#FFFFFF"/>
+      <text x="133" y="28" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="900" fill="#0F2238">Snap &amp; Fold in 3D!</text>
+      <text x="133" y="45" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="600" fill="#64748B">Turn any real object into a 3D template.</text>
+      <rect x="14" y="58" width="238" height="38" rx="19" fill="url(#blackPill)"/>
+      <text x="122" y="81" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#FFFFFF">Scan Real Object</text>
+      <circle cx="233" cy="77" r="14" fill="#FFFFFF"/>
+      <text x="233" y="81" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="900" fill="#111827">→</text>
+    </g>
+
+    <!-- 3 What Foldly Builds Clay Tiles -->
+    <g transform="translate(22, 338)">
+      <text x="2" y="12" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#0F2238">What Foldly Builds</text>
+      <rect x="0" y="20" width="83" height="84" rx="18" fill="#FFFFFF"/>
+      <rect x="23" y="30" width="37" height="37" rx="12" fill="#DCEEFF"/>
+      <text x="41.5" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">Neural Lift</text>
+
+      <rect x="91" y="20" width="84" height="84" rx="18" fill="#FFFFFF"/>
+      <rect x="115" y="30" width="37" height="37" rx="12" fill="#FFE6B3"/>
+      <text x="133" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">Crisp 3D</text>
+
+      <rect x="183" y="20" width="83" height="84" rx="18" fill="#FFFFFF"/>
+      <rect x="206" y="30" width="37" height="37" rx="12" fill="#C9F3DA"/>
+      <text x="224.5" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">Exact PDF</text>
+    </g>
+
+    <!-- Floating Liquid Glass Navbar (Black Skeletons at Rest + Active Pill + Black Camera Orb) -->
+    <g transform="translate(22, 464)" filter="url(#dockSh)">
+      <rect x="0" y="0" width="212" height="46" rx="23" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+      <!-- Active Dark Pointer on Home -->
+      <rect x="4" y="4" width="52" height="38" rx="19" fill="url(#blackPill)"/>
+      <path d="M23,20 L30,14 L37,20 L37,26 L23,26 Z" fill="#4FC3FF"/>
+      <text x="30" y="37" text-anchor="middle" font-family="system-ui, sans-serif" font-size="7.5" font-weight="800" fill="#FFFFFF">Home</text>
+      <!-- Black Skeleton Rest Icons -->
+      <path d="M82,16 L90,20 L90,28 L82,32 L74,28 L74,20 Z" fill="none" stroke="#000000" stroke-width="2.2"/>
+      <rect x="126" y="17" width="16" height="14" rx="3" fill="none" stroke="#000000" stroke-width="2.2"/>
+      <line x1="172" y1="18" x2="192" y2="18" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="172" y1="25" x2="192" y2="25" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="172" y1="32" x2="192" y2="32" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+
+      <!-- Detached Black Circular Camera Orb -->
+      <circle cx="244" cy="23" r="23" fill="url(#blackPill)" stroke="#FFFFFF" stroke-width="2"/>
+      <rect x="234" y="17" width="20" height="14" rx="4" fill="#FFFFFF"/>
+      <circle cx="244" cy="24" r="4" fill="#246BFD"/>
+    </g>
+  </g>
+
+  <!-- ==================== SCREEN 2: PACKS & STEP 2 CUTOUT ==================== -->
+  <g transform="translate(405, 60)" filter="url(#cardSh)">
+    <rect x="0" y="0" width="310" height="534" rx="40" fill="#0F2238"/>
+    <rect x="8" y="8" width="294" height="518" rx="34" fill="url(#phoneSky)"/>
+    <path d="M8,438 C85,405 180,455 302,422 L302,526 L8,526 Z" fill="#84E496"/>
+
+    <text x="24" y="48" font-family="system-ui, sans-serif" font-size="22" font-weight="900" fill="#FFFFFF">Craft Packs</text>
+    <rect x="220" y="29" width="66" height="24" rx="12" fill="#FFFFFF"/>
+    <text x="253" y="45" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="800" fill="#0F2238">4 Ready</text>
+
+    <!-- Sneaker Pack Card -->
+    <g transform="translate(22, 68)">
+      <rect x="0" y="0" width="266" height="122" rx="22" fill="#FFFFFF"/>
+      <rect x="12" y="14" width="68" height="68" rx="16" fill="#EAF6FF"/>
+      <!-- Mini Sneaker Vector -->
+      <rect x="21" y="54" width="50" height="10" rx="4" fill="#F8FAFC" stroke="#17201D" stroke-width="2"/>
+      <path d="M23,54 L23,36 L44,42 L67,47 L69,54 Z" fill="#3B82F6" stroke="#17201D" stroke-width="2"/>
+      <text x="92" y="34" font-family="system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#0F2238">Retro Sneaker</text>
+      <rect x="92" y="43" width="54" height="18" rx="9" fill="#FEF3C7"/>
+      <text x="119" y="55" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#B45309">Medium</text>
+      <text x="154" y="55" font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#64748B">16 × 3.2 cm</text>
+      <rect x="164" y="88" width="88" height="24" rx="12" fill="#111827"/>
+      <text x="208" y="104" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">Open in 3D →</text>
+    </g>
+
+    <!-- Fox Sticker Card -->
+    <g transform="translate(22, 202)">
+      <rect x="0" y="0" width="266" height="122" rx="22" fill="#FFFFFF"/>
+      <rect x="12" y="14" width="68" height="68" rx="16" fill="#EAF6FF"/>
+      <!-- Mini Fox Vector -->
+      <polygon points="30,36 27,22 40,31" fill="#F97316" stroke="#17201D" stroke-width="2"/>
+      <polygon points="62,36 65,22 52,31" fill="#F97316" stroke="#17201D" stroke-width="2"/>
+      <circle cx="46" cy="50" r="19" fill="#F97316" stroke="#17201D" stroke-width="2"/>
+      <circle cx="40" cy="48" r="2.2" fill="#17201D"/>
+      <circle cx="52" cy="48" r="2.2" fill="#17201D"/>
+      <text x="92" y="34" font-family="system-ui, sans-serif" font-size="13.5" font-weight="800" fill="#0F2238">Fox Sticker</text>
+      <rect x="92" y="43" width="44" height="18" rx="9" fill="#DCFCE7"/>
+      <text x="114" y="55" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#15803D">Easy</text>
+      <text x="144" y="55" font-family="system-ui, sans-serif" font-size="10" font-weight="700" fill="#64748B">15 × 2.2 cm</text>
+      <rect x="164" y="88" width="88" height="24" rx="12" fill="#111827"/>
+      <text x="208" y="104" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">Open in 3D →</text>
+    </g>
+
+    <!-- Boba & Crossing Cards -->
+    <g transform="translate(22, 336)">
+      <rect x="0" y="0" width="128" height="110" rx="20" fill="#FFFFFF"/>
+      <rect x="34" y="12" width="60" height="52" rx="14" fill="#EAF6FF"/>
+      <rect x="53" y="24" width="22" height="30" rx="4" fill="#F3D0A2" stroke="#17201D" stroke-width="2"/>
+      <text x="64" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="800" fill="#0F2238">Boba Tea Cup</text>
+      <text x="64" y="99" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" fill="#64748B">16 cm · Easy</text>
+
+      <rect x="138" y="0" width="128" height="110" rx="20" fill="#FFFFFF"/>
+      <rect x="172" y="12" width="60" height="52" rx="14" fill="#EAF6FF"/>
+      <polygon points="202,20 220,48 184,48" fill="#EF233C" stroke="#17201D" stroke-width="2"/>
+      <text x="202" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="800" fill="#0F2238">Crossing Sign</text>
+      <text x="202" y="99" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="700" fill="#64748B">18 cm · Easy</text>
+    </g>
+
+    <!-- Navbar Pointed at Packs -->
+    <g transform="translate(22, 464)" filter="url(#dockSh)">
+      <rect x="0" y="0" width="212" height="46" rx="23" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+      <rect x="56" y="4" width="52" height="38" rx="19" fill="url(#blackPill)"/>
+      <text x="82" y="37" text-anchor="middle" font-family="system-ui, sans-serif" font-size="7.5" font-weight="800" fill="#FFFFFF">Packs</text>
+      <path d="M23,20 L30,14 L37,20 L37,26 L23,26 Z" fill="none" stroke="#000000" stroke-width="2.2"/>
+      <path d="M82,12 L90,16 L90,23 L82,27 L74,23 L74,16 Z" fill="#4FC3FF"/>
+      <rect x="126" y="17" width="16" height="14" rx="3" fill="none" stroke="#000000" stroke-width="2.2"/>
+      <line x1="172" y1="24" x2="192" y2="24" stroke="#000000" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="244" cy="23" r="23" fill="url(#blackPill)" stroke="#FFFFFF" stroke-width="2"/>
+      <rect x="234" y="17" width="20" height="14" rx="4" fill="#FFFFFF"/>
+      <circle cx="244" cy="24" r="4" fill="#246BFD"/>
+    </g>
+  </g>
+
+  <!-- ==================== SCREEN 3: STEP 3 THREE.JS 3D STUDIO ==================== -->
+  <g transform="translate(764, 60)" filter="url(#cardSh)">
+    <rect x="0" y="0" width="310" height="534" rx="40" fill="#0F2238"/>
+    <rect x="8" y="8" width="294" height="518" rx="34" fill="url(#phoneSky)"/>
+
+    <text x="155" y="44" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#0F2238">3. Crisp 3D &amp; Unfold</text>
+    <!-- Progress Bars -->
+    <rect x="24" y="56" width="60" height="5" rx="2.5" fill="#22C55E"/>
+    <rect x="90" y="56" width="60" height="5" rx="2.5" fill="#22C55E"/>
+    <rect x="156" y="56" width="60" height="5" rx="2.5" fill="#246BFD"/>
+    <rect x="222" y="56" width="60" height="5" rx="2.5" fill="rgba(255,255,255,0.6)"/>
+
+    <!-- Three.js Stage Card -->
+    <g transform="translate(22, 74)">
+      <rect x="0" y="0" width="266" height="230" rx="24" fill="#FFFFFF"/>
+      <rect x="10" y="10" width="246" height="210" rx="18" fill="#EAF6FF"/>
+      <!-- Daylight Circular Turntable -->
+      <ellipse cx="133" cy="176" rx="74" ry="18" fill="#FFFFFF" stroke="#D5ECFF" stroke-width="2"/>
+      <ellipse cx="133" cy="172" rx="44" ry="10" fill="#0F2238" opacity="0.12"/>
+      <!-- Extruded Crisp 3D Papercraft Model -->
+      <path d="M96,62 L130,48 L178,76 L178,162 L152,172 L96,154 Z" fill="#2EC4B6" stroke="#0F2238" stroke-width="2"/>
+      <path d="M84,68 L138,52 L164,84 L164,166 L84,158 Z" fill="#FFFFFF" stroke="#0F2238" stroke-width="2"/>
+      <polygon points="102,82 146,88 148,144 100,140" fill="#FF7A18"/>
+      <!-- Spin / Reset Pill -->
+      <rect x="74" y="186" width="118" height="24" rx="12" fill="#FFFFFF"/>
+      <rect x="80" y="190" width="50" height="16" rx="8" fill="#111827"/>
+      <text x="105" y="201" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" font-weight="800" fill="#FFFFFF">Spin</text>
+      <text x="160" y="201" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9" font-weight="800" fill="#0F2238">Reset</text>
+    </g>
+
+    <!-- Unfold Scrubber Card -->
+    <g transform="translate(22, 316)">
+      <rect x="0" y="0" width="266" height="114" rx="24" fill="#FFFFFF"/>
+      <text x="16" y="26" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#0F2238">Folded 3D ↔ Flat Paper</text>
+      <rect x="210" y="13" width="40" height="18" rx="9" fill="#EAF6FF"/>
+      <text x="230" y="25" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" font-weight="800" fill="#246BFD">35%</text>
+      <!-- Slider Track -->
+      <rect x="16" y="46" width="234" height="8" rx="4" fill="#E2EFFA"/>
+      <rect x="16" y="46" width="84" height="8" rx="4" fill="#246BFD"/>
+      <circle cx="100" cy="50" r="10" fill="#111827" stroke="#FFFFFF" stroke-width="2.5"/>
+      <!-- Size + Stand Pills -->
+      <rect x="16" y="76" width="50" height="24" rx="12" fill="#EAF6FF"/>
+      <text x="41" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">12 cm</text>
+      <rect x="72" y="76" width="50" height="24" rx="12" fill="#111827"/>
+      <text x="97" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">18 cm</text>
+      <rect x="128" y="76" width="50" height="24" rx="12" fill="#EAF6FF"/>
+      <text x="153" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#0F2238">24 cm</text>
+      <rect x="184" y="76" width="66" height="24" rx="12" fill="#246BFD"/>
+      <text x="217" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="9.5" font-weight="800" fill="#FFFFFF">Stand On</text>
+    </g>
+
+    <!-- Primary PDF Button -->
+    <g transform="translate(22, 444)">
+      <rect x="0" y="0" width="266" height="44" rx="22" fill="url(#blackPill)"/>
+      <text x="124" y="27" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="800" fill="#FFFFFF">Printable PDF</text>
+      <circle cx="242" cy="22" r="15" fill="#FFFFFF"/>
+      <text x="242" y="27" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#111827">→</text>
+    </g>
+  </g>
+</svg>

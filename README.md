@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./docs/assets/foldly-hero-banner.svg" alt="Foldly — Photo-to-3D Papercraft Studio Banner" width="100%" />
+
 # Foldly — Photo-to-3D Papercraft Studio
 
 <h3>Turn any real-world photo into a crisp, fold-ready 3D papercraft template and millimeter-accurate printable PDF.</h3>
@@ -17,7 +19,7 @@
 <p>
   <a href="#system-architecture">Architecture</a> •
   <a href="#workflow-flowcharts">Flowcharts</a> •
-  <a href="#css-ui-prototypes--3d-models">CSS Prototypes &amp; 3D Models</a> •
+  <a href="#visual-ui-prototypes-3d-models--blueprints">Visual Prototypes &amp; 3D Models</a> •
   <a href="#end-to-end-working-flow">Working Flow</a> •
   <a href="#tech-stack-breakdown">Tech Stack</a> •
   <a href="#ui--interaction-engineering">3D Clay UI &amp; Gestures</a> •
@@ -147,217 +149,44 @@ flowchart LR
 
 ---
 
-## CSS UI Prototypes & 3D Models
+## Visual UI Prototypes, 3D Models & Blueprints
 
-<div align="center">
-  <p><i>Pure HTML + CSS prototypes visualizing Foldly's Sunlit Claymorphism UI, CSS 3D Extruded Cardstock Model, Pack Cards, and A4 Print Blueprint Sheets.</i></p>
-</div>
+> **Note:** GitHub strips inline `style="..."` CSS and raw inline `<svg>` tags from Markdown for security, so all Foldly UI prototypes, 3D geometry diagrams, and printable PDF blueprints below are rendered as native vector `.svg` assets inside [`docs/assets/`](./docs/assets) so they display crisply everywhere.
 
-<table align="center" width="100%">
+### 1. Sunlit Claymorphism Mobile UI, Craft Packs & 3D Studio Prototype
+
+<p align="center">
+  <img src="./docs/assets/foldly-mobile-ui-prototype.svg" alt="Foldly Mobile UI Prototype: Sunlit Home, Craft Packs, and Three.js 3D Studio" width="100%" />
+</p>
+
+<table>
   <thead>
     <tr>
-      <th width="42%" align="center">Mobile Home &amp; Liquid Glass Dock Prototype</th>
-      <th width="58%" align="center">CSS 3D Cardstock Slab Model &amp; Craft Packs</th>
+      <th width="33%" align="center">Screen 1 · Home &amp; Gesture Dock</th>
+      <th width="34%" align="center">Screen 2 · Craft Packs Library</th>
+      <th width="33%" align="center">Screen 3 · Three.js 3D Unfold Studio</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td align="center" valign="top">
-        <!-- PROTOTYPE 1: SUNLIT PHONE MOCKUP IN CSS -->
-        <div style="width:270px; border-radius:36px; padding:14px 12px 14px; background:linear-gradient(180deg,#4FC3FF 0%,#C9EEFF 42%,#E5F9EA 78%,#84E496 100%); box-shadow:0 18px 40px rgba(15,45,85,0.22); border:4px solid #0F2238; text-align:left; font-family:system-ui,-apple-system,sans-serif; color:#0F2238;">
-          <!-- Greeting Bar -->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <div style="width:30px; height:30px; border-radius:15px; background:linear-gradient(135deg,#FFD166,#FF9F1C); border:2px solid #FFFFFF; box-shadow:0 4px 8px rgba(15,45,85,0.16); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; color:#FFFFFF;">★</div>
-              <div>
-                <div style="font-size:13px; font-weight:800; line-height:1.1;">Hey, Maker!</div>
-                <div style="font-size:9px; font-weight:600; color:#2A4E6E;">Ready to craft in 3D?</div>
-              </div>
-            </div>
-            <div style="width:28px; height:28px; border-radius:14px; background:#FFFFFF; box-shadow:0 4px 8px rgba(15,45,85,0.12); display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:#10B981;">●</div>
-          </div>
-          <!-- Royal Blue Hero Clay Card -->
-          <div style="border-radius:22px; padding:12px; background:linear-gradient(135deg,#5EA8FF 0%,#2B6EF5 55%,#1D55D8 100%); box-shadow:0 10px 20px rgba(29,78,216,0.28); color:#FFFFFF; margin-bottom:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <div style="font-size:9px; font-weight:700; opacity:0.9;">WEEKLY CRAFT GOAL</div>
-                <div style="font-size:24px; font-weight:900; line-height:1.1;">3 <span style="font-size:13px; opacity:0.75;">/ 5</span></div>
-              </div>
-              <div style="width:46px; height:46px; border-radius:23px; border:5px solid #FFB020; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; background:rgba(255,255,255,0.12);">60%</div>
-            </div>
-            <div style="display:flex; gap:5px; margin-top:9px;">
-              <div style="flex:1; background:linear-gradient(135deg,#FFFFFF,#EEF5FF); color:#0F2238; font-size:8px; font-weight:800; text-align:center; padding:4px 2px; border-radius:99px;">3 Lifted</div>
-              <div style="flex:1; background:linear-gradient(135deg,#FFFFFF,#EEF5FF); color:#0F2238; font-size:8px; font-weight:800; text-align:center; padding:4px 2px; border-radius:99px;">3 Built</div>
-              <div style="flex:1; background:linear-gradient(135deg,#FFFFFF,#EEF5FF); color:#0F2238; font-size:8px; font-weight:800; text-align:center; padding:4px 2px; border-radius:99px;">3d Streak</div>
-            </div>
-          </div>
-          <!-- Spotlight CTA Card -->
-          <div style="border-radius:20px; padding:11px; background:linear-gradient(135deg,#FFFFFF,#F3F8FF); border:1.5px solid #FFFFFF; box-shadow:0 8px 16px rgba(15,45,85,0.12); text-align:center; margin-bottom:10px;">
-            <div style="font-size:13px; font-weight:800;">Snap &amp; Fold in 3D!</div>
-            <div style="font-size:8.5px; color:#64748B; margin:3px 0 8px;">Turn any photo into a crisp papercraft template.</div>
-            <div style="border-radius:99px; background:linear-gradient(135deg,#222B3B,#0D121C); color:#FFFFFF; padding:6px 8px 6px 14px; display:flex; align-items:center; justify-content:space-between; font-size:10px; font-weight:800; box-shadow:0 6px 14px rgba(9,13,22,0.3);">
-              <span></span><span>Scan Real Object</span><span style="width:20px; height:20px; border-radius:10px; background:#FFFFFF; color:#111827; display:inline-flex; align-items:center; justify-content:center; font-weight:900;">→</span>
-            </div>
-          </div>
-          <!-- 3 Bento Clay Tiles -->
-          <div style="display:flex; gap:6px; margin-bottom:12px;">
-            <div style="flex:1; background:#FFFFFF; border-radius:16px; padding:7px 4px; text-align:center; box-shadow:0 6px 12px rgba(15,45,85,0.1);">
-              <div style="width:24px; height:24px; margin:0 auto 4px; border-radius:9px; background:linear-gradient(135deg,#E4F2FF,#CBE6FF);"></div>
-              <div style="font-size:8.5px; font-weight:800;">Neural Lift</div>
-            </div>
-            <div style="flex:1; background:#FFFFFF; border-radius:16px; padding:7px 4px; text-align:center; box-shadow:0 6px 12px rgba(15,45,85,0.1);">
-              <div style="width:24px; height:24px; margin:0 auto 4px; border-radius:9px; background:linear-gradient(135deg,#FFF3D6,#FFE2A8);"></div>
-              <div style="font-size:8.5px; font-weight:800;">Crisp 3D</div>
-            </div>
-            <div style="flex:1; background:#FFFFFF; border-radius:16px; padding:7px 4px; text-align:center; box-shadow:0 6px 12px rgba(15,45,85,0.1);">
-              <div style="width:24px; height:24px; margin:0 auto 4px; border-radius:9px; background:linear-gradient(135deg,#E3F9EB,#C4F2D7);"></div>
-              <div style="font-size:8.5px; font-weight:800;">Exact PDF</div>
-            </div>
-          </div>
-          <!-- Floating Liquid Glass Navbar + Black Camera Orb -->
-          <div style="display:flex; align-items:center; gap:7px;">
-            <div style="flex:1; height:40px; border-radius:20px; padding:3px; background:rgba(255,255,255,0.94); border:1px solid rgba(15,34,56,0.08); box-shadow:0 10px 20px rgba(10,30,56,0.26); display:flex; align-items:center;">
-              <div style="flex:1; height:100%; border-radius:17px; background:linear-gradient(135deg,#263042,#0D121C); color:#FFFFFF; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:7.5px; font-weight:800;"><span>⌂</span><span>Home</span></div>
-              <div style="flex:1; text-align:center; color:#000000; font-size:11px; font-weight:900;">⬡</div>
-              <div style="flex:1; text-align:center; color:#000000; font-size:11px; font-weight:900;">▭</div>
-              <div style="flex:1; text-align:center; color:#000000; font-size:11px; font-weight:900;">⊶</div>
-            </div>
-            <div style="width:40px; height:40px; border-radius:20px; background:linear-gradient(135deg,#2C3547,#0B0F18); border:2px solid rgba(255,255,255,0.92); box-shadow:0 10px 20px rgba(10,30,56,0.28); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:12px;">◉</div>
-          </div>
-        </div>
-      </td>
-      <td align="center" valign="top">
-        <!-- PROTOTYPE 2: CSS 3D EXTRUDED MODEL + PACKS -->
-        <div style="padding:14px; border-radius:22px; background:linear-gradient(180deg,#EAF6FF 0%,#FFFFFF 100%); border:1px solid #D5ECFF; text-align:left; font-family:system-ui,-apple-system,sans-serif; margin-bottom:12px;">
-          <div style="font-size:12px; font-weight:800; color:#0F2238; margin-bottom:10px;">CSS 3D Cardstock Extrusion Prototype (<code>bevelEnabled: false</code>)</div>
-          <div style="display:flex; align-items:center; justify-content:space-around; flex-wrap:wrap; gap:14px; padding:8px 0;">
-            <!-- Isometric 3D Slab -->
-            <div style="position:relative; width:116px; height:136px; transform:perspective(520px) rotateY(-24deg) rotateX(8deg);">
-              <!-- Side Depth Wall (Extrusion) -->
-              <div style="position:absolute; top:8px; left:18px; width:96px; height:118px; border-radius:8px; background:linear-gradient(180deg,#2EC4B6,#1F9D91); border:2px solid #0F2238; box-shadow:10px 14px 18px rgba(15,34,56,0.2);"></div>
-              <!-- Crisp Front Cardstock Face -->
-              <div style="position:relative; width:96px; height:118px; border-radius:8px; background:linear-gradient(135deg,#FFFFFF,#F8FBFF); border:2px dashed #246BFD; outline:2px solid #FF5A6E; outline-offset:3px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:8px; text-align:center;">
-                <div style="width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,#60A5FA,#246BFD); margin-bottom:6px;"></div>
-                <div style="font-size:9px; font-weight:800; color:#0F2238;">FRONT TEXTURE</div>
-                <div style="font-size:8px; color:#64748B;">GLSL Micro-Grain</div>
-              </div>
-            </div>
-            <!-- Legend Pills -->
-            <div style="flex:1; min-width:170px; font-size:11px; color:#0F2238;">
-              <div style="margin-bottom:6px; padding:6px 10px; border-radius:12px; background:#FFFFFF; border:1px solid #D5ECFF;">
-                <b style="color:#FF5A6E;">━━ Solid Red</b>: Outer Cut Silhouette
-              </div>
-              <div style="margin-bottom:6px; padding:6px 10px; border-radius:12px; background:#FFFFFF; border:1px solid #D5ECFF;">
-                <b style="color:#246BFD;">╌╌ Dashed Blue</b>: 90° Fold Crease
-              </div>
-              <div style="padding:6px 10px; border-radius:12px; background:#FFFFFF; border:1px solid #D5ECFF;">
-                <b style="color:#10B981;">■ Edge Color</b>: K-Means Perimeter Wall
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- 4 Built-in Sample Pack Prototypes -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; text-align:left; font-family:system-ui,-apple-system,sans-serif;">
-          <div style="padding:10px; border-radius:16px; background:#FFFFFF; border:1px solid #D5ECFF; box-shadow:0 6px 14px rgba(15,45,85,0.08);">
-            <div style="font-size:11.5px; font-weight:800; color:#0F2238;">Retro Sneaker</div>
-            <div style="font-size:9.5px; color:#64748B;">16 × 3.2 cm · Medium · ~18m</div>
-            <div style="margin-top:5px; display:inline-block; padding:2px 7px; border-radius:99px; background:#DBEAFE; color:#1D4ED8; font-size:8.5px; font-weight:800;">#3B78F0 Edge</div>
-          </div>
-          <div style="padding:10px; border-radius:16px; background:#FFFFFF; border:1px solid #D5ECFF; box-shadow:0 6px 14px rgba(15,45,85,0.08);">
-            <div style="font-size:11.5px; font-weight:800; color:#0F2238;">Fox Sticker</div>
-            <div style="font-size:9.5px; color:#64748B;">15 × 2.2 cm · Easy · ~12m</div>
-            <div style="margin-top:5px; display:inline-block; padding:2px 7px; border-radius:99px; background:#FFEDD5; color:#C2410C; font-size:8.5px; font-weight:800;">#F97316 Edge</div>
-          </div>
-          <div style="padding:10px; border-radius:16px; background:#FFFFFF; border:1px solid #D5ECFF; box-shadow:0 6px 14px rgba(15,45,85,0.08);">
-            <div style="font-size:11.5px; font-weight:800; color:#0F2238;">Boba Tea Cup</div>
-            <div style="font-size:9.5px; color:#64748B;">16 × 2.8 cm · Easy · ~13m</div>
-            <div style="margin-top:5px; display:inline-block; padding:2px 7px; border-radius:99px; background:#FEF3C7; color:#B45309; font-size:8.5px; font-weight:800;">#D97706 Edge</div>
-          </div>
-          <div style="padding:10px; border-radius:16px; background:#FFFFFF; border:1px solid #D5ECFF; box-shadow:0 6px 14px rgba(15,45,85,0.08);">
-            <div style="font-size:11.5px; font-weight:800; color:#0F2238;">Crossing Sign</div>
-            <div style="font-size:9.5px; color:#64748B;">18 × 2.5 cm · Easy · ~14m</div>
-            <div style="margin-top:5px; display:inline-block; padding:2px 7px; border-radius:99px; background:#FFE4E6; color:#E11D48; font-size:8.5px; font-weight:800;">#E63946 Edge</div>
-          </div>
-        </div>
-      </td>
+      <td>Royal-blue weekly craft goal ring, 3 tactile stat pills, black Scan CTA capsule, and the Liquid Glass bottom dock (crisp <code>#000000</code> skeleton icons at rest → 3D claymorphic reveal inside the dark floating capsule) paired with the detached black Camera Orb.</td>
+      <td>Four built-in crisp SVG papercraft packs (<code>Retro Sneaker</code>, <code>Fox Sticker</code>, <code>Boba Tea Cup</code>, <code>Crossing Sign</code>) with real physical dimensions, difficulty tags, and perimeter edge colors.</td>
+      <td>Daylight circular turntable inside an isolated WebView running Three.js r128 with inertia rotation, Desk Stand toggle, and a smooth damped <b>0–100% 3D-to-2D Unfold</b> scrubber.</td>
     </tr>
   </tbody>
 </table>
 
-<br/>
+### 2. Vector Contour → Crisp 3D Cardstock Slab & Unfold Pipeline
 
-<!-- PROTOTYPE 3: MILLIMETER-ACCURATE PDF BLUEPRINT MOCKUP IN CSS -->
-<table align="center" width="100%">
-  <thead>
-    <tr>
-      <th width="50%" align="center">PDF Blueprint Prototype — Sheet 1: Front, Mirrored Back &amp; Stand</th>
-      <th width="50%" align="center">PDF Blueprint Prototype — Sheet 2: Perimeter Side Strip</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="top">
-        <div style="max-width:300px; padding:12px; border-radius:14px; background:#FFFFFF; border:1.5px dashed #CBD5E1; box-shadow:0 10px 22px rgba(15,45,85,0.1); text-align:left; font-family:system-ui,-apple-system,sans-serif;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <span style="font-size:9px; font-weight:800; color:#0F2238;">FOLDLY · 210×297 mm (A4)</span>
-            <span style="padding:2px 8px; background:#FFB020; border:1px solid #0F2238; font-size:8px; font-weight:800; color:#0F2238;">5 cm Scale Bar</span>
-          </div>
-          <div style="display:flex; gap:10px; margin-bottom:10px;">
-            <div style="flex:1; height:104px; border:1.8px solid #FF5A6E; border-radius:12px; background:#F8FBFF; position:relative; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:#0F2238;">
-              FRONT MODEL
-              <span style="position:absolute; top:6px; right:6px; width:14px; height:14px; border-radius:7px; background:#246BFD; color:#FFFFFF; font-size:8px; display:flex; align-items:center; justify-content:center;">1</span>
-            </div>
-            <div style="flex:1; height:104px; border:1.8px solid #FF5A6E; border-radius:12px; background:#F8FBFF; position:relative; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:800; color:#0F2238;">
-              MIRRORED BACK
-              <span style="position:absolute; top:6px; left:6px; width:14px; height:14px; border-radius:7px; background:#246BFD; color:#FFFFFF; font-size:8px; display:flex; align-items:center; justify-content:center;">1</span>
-            </div>
-          </div>
-          <div style="height:34px; border:1.5px solid #FF5A6E; background:#F8FAFC; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:8.5px; font-weight:800; color:#0F2238;">
-            <span>DESK STAND</span>
-            <div style="width:92%; border-top:1.5px dashed #246BFD; margin-top:4px;"></div>
-          </div>
-        </div>
-      </td>
-      <td align="center" valign="top">
-        <div style="max-width:300px; padding:12px; border-radius:14px; background:#FFFFFF; border:1.5px dashed #CBD5E1; box-shadow:0 10px 22px rgba(15,45,85,0.1); text-align:left; font-family:system-ui,-apple-system,sans-serif;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <span style="font-size:9px; font-weight:800; color:#0F2238;">SHEET 2 · SIDE DEPTH STRIP</span>
-            <span style="font-size:8px; font-weight:700; color:#64748B;">Exact Perimeter mm</span>
-          </div>
-          <!-- Strip Row 1 -->
-          <div style="margin-bottom:14px;">
-            <div style="display:flex; gap:4px; padding:0 8px;">
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-            </div>
-            <div style="height:28px; background:rgba(36,107,253,0.16); border:1.5px dashed #246BFD; display:flex; align-items:center; justify-content:center;">
-              <span style="width:16px; height:16px; border-radius:8px; background:#246BFD; color:#FFFFFF; font-size:8.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">1</span>
-            </div>
-            <div style="display:flex; gap:4px; padding:0 8px;">
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-top:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-top:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-top:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-top:none;"></div>
-            </div>
-          </div>
-          <!-- Strip Row 2 -->
-          <div>
-            <div style="display:flex; gap:4px; padding:0 8px;">
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-              <div style="flex:1; height:8px; background:#FFE4E6; border:1px solid #FF5A6E; border-bottom:none;"></div>
-            </div>
-            <div style="height:28px; background:rgba(36,107,253,0.16); border:1.5px dashed #246BFD; display:flex; align-items:center; justify-content:center;">
-              <span style="width:16px; height:16px; border-radius:8px; background:#246BFD; color:#FFFFFF; font-size:8.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">2</span>
-            </div>
-          </div>
-        </div>
-      </td>
-    </tr>
-  </tbody>
-</table>
+<p align="center">
+  <img src="./docs/assets/foldly-3d-extrusion-model.svg" alt="Foldly 256px Chaikin Contour to Three.js ExtrudeGeometry GLSL Shader and 0-100% Unfold Pipeline" width="100%" />
+</p>
+
+### 3. Millimeter-Accurate A4 / US Letter Printable PDF Blueprints
+
+<p align="center">
+  <img src="./docs/assets/foldly-blueprint-pdf.svg" alt="Foldly Sheet 1 Front Mirrored Back Desk Stand and Sheet 2 Side Depth Strip Blueprint" width="100%" />
+</p>
 
 ---
 
