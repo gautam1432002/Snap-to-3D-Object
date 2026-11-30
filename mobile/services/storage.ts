@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { ContourPoint } from '../utils/sampleTemplates';
+import { BackStyle } from './localVision';
 
 export interface CreationItem {
   id: string;
@@ -9,26 +10,24 @@ export interface CreationItem {
   thumbUrl?: string | null;
   previewUrl?: string | null;
   trimmedUrl?: string | null;
-  polishedUrl?: string | null;
-  sheetUrl?: string | null;
   trimmedBase64?: string | null;
-  polishedBase64?: string | null;
-  sheetBase64?: string | null;
+  mirroredBase64?: string | null;
+  solidBackBase64?: string | null;
   status: 'Ready' | 'Building' | 'Built';
   buildStep: number;
   totalSteps: number;
   heightCm: number;
   depthCm: number;
+  aspectRatio?: number;
   includeStand?: boolean;
+  backStyle?: BackStyle;
   sampleId?: string | null;
   updatedAt: number;
   edgeColorHex?: string;
+  paletteSwatches?: string[];
   difficulty?: string;
   estMinutes?: number;
   buildTip?: string;
-  engineUsed?: string | null;
-  aiSource?: string | null;
-  aiWarning?: string | null;
   contour?: {
     points: ContourPoint[];
     perimeterMm: number;
@@ -55,7 +54,8 @@ const STORAGE_KEYS = {
   BADGES: '@foldly_badges',
   STATS: '@foldly_stats',
   PAPER_SIZE: '@foldly_paper_size',
-  API_URL_OVERRIDE: '@foldly_api_url',
+  AUTO_ENHANCE: '@foldly_auto_enhance',
+  DEFAULT_BACK_STYLE: '@foldly_default_back_style',
 };
 
 export async function getOrCreateDeviceId(): Promise<string> {
@@ -70,24 +70,38 @@ export async function getOrCreateDeviceId(): Promise<string> {
   }
 }
 
-export async function getApiUrlOverride(): Promise<string | null> {
+export async function getAutoEnhancePreference(): Promise<boolean> {
   try {
-    const val = await AsyncStorage.getItem(STORAGE_KEYS.API_URL_OVERRIDE);
-    return val ? val.trim().replace(/\/+$/, '') : null;
+    const val = await AsyncStorage.getItem(STORAGE_KEYS.AUTO_ENHANCE);
+    if (val === 'false') return false;
+    return true;
   } catch {
-    return null;
+    return true;
   }
 }
 
-export async function setApiUrlOverride(url: string | null): Promise<void> {
+export async function setAutoEnhancePreference(enabled: boolean): Promise<void> {
   try {
-    if (!url || !url.trim()) {
-      await AsyncStorage.removeItem(STORAGE_KEYS.API_URL_OVERRIDE);
-    } else {
-      await AsyncStorage.setItem(STORAGE_KEYS.API_URL_OVERRIDE, url.trim().replace(/\/+$/, ''));
-    }
+    await AsyncStorage.setItem(STORAGE_KEYS.AUTO_ENHANCE, enabled ? 'true' : 'false');
   } catch (err) {
-    console.warn('Failed to save API URL override:', err);
+    console.warn('Failed to save autoEnhance pref:', err);
+  }
+}
+
+export async function getDefaultBackStylePreference(): Promise<BackStyle> {
+  try {
+    const val = await AsyncStorage.getItem(STORAGE_KEYS.DEFAULT_BACK_STYLE);
+    return val === 'solid' ? 'solid' : 'mirror';
+  } catch {
+    return 'mirror';
+  }
+}
+
+export async function setDefaultBackStylePreference(style: BackStyle): Promise<void> {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEYS.DEFAULT_BACK_STYLE, style);
+  } catch (err) {
+    console.warn('Failed to save defaultBackStyle pref:', err);
   }
 }
 

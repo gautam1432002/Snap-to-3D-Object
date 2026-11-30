@@ -9,6 +9,7 @@ import { CraftSlider } from '../CraftSlider';
 import { PrintSheetIcon } from '../CraftIcons';
 import { ContourPoint } from '../../utils/sampleTemplates';
 import { buildStudio3DHtml } from '../../utils/threeHtml';
+import { BackStyle, DepthPreset, buildPaletteFromSeed } from '../../services/localVision';
 
 const NativeWebView = WebView as unknown as React.ComponentType<any>;
 
@@ -16,10 +17,16 @@ interface Step3Studio3DProps {
   artworkUri: string;
   contour: ContourPoint[];
   edgeColorHex: string;
+  paletteSwatches: string[];
   heightCm: number;
   depthCm: number;
+  depthPreset: DepthPreset;
   includeStand: boolean;
+  backStyle: BackStyle;
   onChangeHeight: (h: number) => void;
+  onSelectDepthPreset: (p: DepthPreset) => void;
+  onSelectEdgeColor: (hex: string) => void;
+  onChangeBackStyle: (style: BackStyle) => void;
   onToggleStand: () => void;
   onBack: () => void;
   onNext: () => void;
@@ -30,10 +37,16 @@ export function Step3Studio3D({
   artworkUri,
   contour,
   edgeColorHex,
+  paletteSwatches,
   heightCm,
   depthCm,
+  depthPreset,
   includeStand,
+  backStyle,
   onChangeHeight,
+  onSelectDepthPreset,
+  onSelectEdgeColor,
+  onChangeBackStyle,
   onToggleStand,
   onBack,
   onNext,
@@ -44,6 +57,11 @@ export function Step3Studio3D({
   const [unfoldProgress, setUnfoldProgress] = useState(0);
   const [webLoaded, setWebLoaded] = useState(false);
 
+  const swatches = useMemo(
+    () => (paletteSwatches?.length ? paletteSwatches : buildPaletteFromSeed(edgeColorHex)),
+    [paletteSwatches, edgeColorHex]
+  );
+
   const initialHtml = useMemo(
     () =>
       buildStudio3DHtml({
@@ -53,6 +71,7 @@ export function Step3Studio3D({
         heightCm,
         depthCm,
         includeStand,
+        backStyle,
         unfoldProgress: 0,
         spin: true,
       }),
@@ -68,13 +87,25 @@ export function Step3Studio3D({
       heightCm,
       depthCm,
       includeStand,
+      backStyle,
       unfoldProgress,
       spin,
     });
     webViewRef.current?.injectJavaScript(
       `window.updateStudio3D && window.updateStudio3D(${payload}); true;`
     );
-  }, [webLoaded, artworkUri, contour, edgeColorHex, heightCm, depthCm, includeStand, unfoldProgress, spin]);
+  }, [
+    webLoaded,
+    artworkUri,
+    contour,
+    edgeColorHex,
+    heightCm,
+    depthCm,
+    includeStand,
+    backStyle,
+    unfoldProgress,
+    spin,
+  ]);
 
   const toggleSpin = () => {
     const next = !spin;
@@ -173,6 +204,61 @@ export function Step3Studio3D({
             />
             <Text style={[styles.standText, includeStand && styles.standTextOn]}>
               {includeStand ? 'Stand On' : 'Stand Off'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.depthRow}>
+          <Text style={styles.rowMiniLabel}>Side Depth</Text>
+          <View style={styles.depthPills}>
+            {(
+              [
+                { id: 'slim', label: 'Slim (1.5cm)' },
+                { id: 'auto', label: 'Auto' },
+                { id: 'deep', label: 'Deep (3.5cm)' },
+              ] as const
+            ).map((opt) => {
+              const active = depthPreset === opt.id;
+              return (
+                <TouchableOpacity
+                  key={opt.id}
+                  onPress={() => onSelectDepthPreset(opt.id)}
+                  style={[styles.depthPill, active && styles.presetBtnActive]}
+                  activeOpacity={0.82}
+                >
+                  <Text style={[styles.depthText, active && styles.presetTextActive]}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.swatchRow}>
+          <View style={styles.swatchesLeft}>
+            {swatches.map((hex) => {
+              const selected = edgeColorHex.toLowerCase() === hex.toLowerCase();
+              return (
+                <TouchableOpacity
+                  key={hex}
+                  onPress={() => onSelectEdgeColor(hex)}
+                  style={[styles.swatchOuter, selected && styles.swatchOuterActive]}
+                  activeOpacity={0.82}
+                >
+                  <View style={[styles.swatchDot, { backgroundColor: hex }]} />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity
+            onPress={() => onChangeBackStyle(backStyle === 'mirror' ? 'solid' : 'mirror')}
+            style={styles.backTogglePill}
+            activeOpacity={0.82}
+          >
+            <Text style={styles.backToggleText}>
+              Back: {backStyle === 'mirror' ? 'Mirror' : 'Solid'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -303,6 +389,71 @@ const styles = StyleSheet.create({
     color: Colors.muted,
   },
   standTextOn: {
+    color: Colors.white,
+  },
+  depthRow: {
+    gap: 6,
+  },
+  rowMiniLabel: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: Colors.muted,
+  },
+  depthPills: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  depthPill: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: Colors.softSky,
+    alignItems: 'center',
+  },
+  depthText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.ink,
+  },
+  swatchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingTop: 2,
+  },
+  swatchesLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  swatchOuter: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    padding: 3,
+    backgroundColor: Colors.softSky,
+    borderWidth: 1.5,
+    borderColor: Colors.white,
+  },
+  swatchOuterActive: {
+    borderColor: Colors.ink,
+    backgroundColor: Colors.white,
+    transform: [{ scale: 1.1 }],
+  },
+  swatchDot: {
+    flex: 1,
+    borderRadius: 999,
+  },
+  backTogglePill: {
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: Colors.black,
+  },
+  backToggleText: {
+    fontSize: 11.5,
+    fontWeight: '800',
     color: Colors.white,
   },
 });

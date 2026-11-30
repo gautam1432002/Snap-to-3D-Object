@@ -18,8 +18,6 @@ import Svg, {
   SvgXml,
 } from 'react-native-svg';
 import {
-  Sparkles,
-  AlertTriangle,
   ChevronLeft,
   X,
   Timer,
@@ -28,9 +26,10 @@ import {
 import { Colors } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import { CraftButton } from '../CraftButton';
-import { PrintSheetIcon, MakerBadgeIcon, RibbonBadgeIcon } from '../CraftIcons';
+import { PrintSheetIcon, RibbonBadgeIcon } from '../CraftIcons';
 import { ContourPoint, SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
 import { buildBlueprintGeometry } from '../../utils/pdfTemplate';
+import { BackStyle } from '../../services/localVision';
 
 interface Step4PrintProps {
   modelName: string;
@@ -38,22 +37,20 @@ interface Step4PrintProps {
   paperSize: 'A4' | 'Letter';
   heightCm: number;
   depthCm: number;
+  aspectRatio?: number;
   includeStand: boolean;
+  backStyle: BackStyle;
   edgeColorHex: string;
   perimeterMm: number;
   contour: ContourPoint[];
   artworkUri: string;
   sampleId: string | null;
   isRealPhoto: boolean;
-  aiSheetBase64: string | null;
-  aiSheetWarning: string | null;
-  isGeneratingSheet: boolean;
   isPrinting: boolean;
   isSharing: boolean;
   glueTimerSec: number;
   isTimerRunning: boolean;
   onChangePaperSize: (sz: 'A4' | 'Letter') => void;
-  onGenerateAiSheet: () => void;
   onPrint: () => void;
   onShare: () => void;
   onStartTimer: () => void;
@@ -75,29 +72,27 @@ export function Step4Print({
   paperSize,
   heightCm,
   depthCm,
+  aspectRatio,
   includeStand,
+  backStyle,
   edgeColorHex,
   perimeterMm,
   contour,
   artworkUri,
   sampleId,
   isRealPhoto,
-  aiSheetBase64,
-  aiSheetWarning,
-  isGeneratingSheet,
   isPrinting,
   isSharing,
   glueTimerSec,
   isTimerRunning,
   onChangePaperSize,
-  onGenerateAiSheet,
   onPrint,
   onShare,
   onStartTimer,
   onMarkDone,
   onBack,
 }: Step4PrintProps) {
-  const [sheetIdx, setSheetIdx] = useState<0 | 1 | 2>(0);
+  const [sheetIdx, setSheetIdx] = useState<0 | 1>(0);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const L = buildBlueprintGeometry({
@@ -106,8 +101,10 @@ export function Step4Print({
     paperSize,
     heightCm,
     depthCm,
+    aspectRatio,
     moldStyle: 'block',
     includeStand,
+    backStyle,
     edgeColorHex,
     perimeterMm,
     contour,
@@ -198,21 +195,6 @@ export function Step4Print({
               Sheet 2: Strip
             </Text>
           </TouchableOpacity>
-          {!!aiSheetBase64 && (
-            <TouchableOpacity
-              onPress={() => setSheetIdx(2)}
-              style={[styles.segTab, styles.segTabAi, sheetIdx === 2 && styles.segTabActive]}
-            >
-              <Sparkles
-                size={11}
-                color={sheetIdx === 2 ? Colors.white : Colors.fold}
-                strokeWidth={2.3}
-              />
-              <Text style={[styles.segTabText, sheetIdx === 2 && styles.segTabTextActive]} numberOfLines={1}>
-                AI
-              </Text>
-            </TouchableOpacity>
-          )}
         </View>
 
         <TouchableOpacity
@@ -225,23 +207,14 @@ export function Step4Print({
       </View>
 
       <PaperSheet style={styles.sheetStage}>
-        {sheetIdx === 2 && aiSheetBase64 ? (
-          <View style={[styles.paperFrame, { width: previewW, height: previewH, padding: 8 }]}>
-            <Image
-              source={{ uri: aiSheetBase64 }}
-              style={{ width: '100%', height: '100%' }}
-              resizeMode="contain"
-            />
-          </View>
-        ) : (
-          <View style={[styles.paperFrame, { width: previewW, height: previewH }]}>
-            {sheetIdx === 0 && (
-              <>
-                {renderArtworkBox(fx, fy, false)}
-                {renderArtworkBox(bx, fy, true)}
-              </>
-            )}
-            <Svg width={previewW} height={previewH} viewBox={`0 0 ${L.pageW} ${L.pageH}`}>
+        <View style={[styles.paperFrame, { width: previewW, height: previewH }]}>
+          {sheetIdx === 0 && (
+            <>
+              {renderArtworkBox(fx, fy, false)}
+              {backStyle === 'mirror' && renderArtworkBox(bx, fy, true)}
+            </>
+          )}
+          <Svg width={previewW} height={previewH} viewBox={`0 0 ${L.pageW} ${L.pageH}`}>
               <Rect
                 x={8}
                 y={8}
@@ -272,7 +245,12 @@ export function Step4Print({
               {sheetIdx === 0 ? (
                 <>
                   <Polygon points={polyStr(fx, fy, false)} fill="none" stroke="#FF5A6E" strokeWidth={0.9} />
-                  <Polygon points={polyStr(bx, fy, true)} fill="none" stroke="#FF5A6E" strokeWidth={0.9} />
+                  <Polygon
+                    points={polyStr(bx, fy, true)}
+                    fill={backStyle === 'solid' ? edgeColorHex || '#2ec4b6' : 'none'}
+                    stroke="#FF5A6E"
+                    strokeWidth={0.9}
+                  />
                   {gluePins.map((g) => (
                     <G key={g.pair}>
                       <Circle cx={g.fx} cy={g.fy} r={3.8} fill={Colors.fold} stroke="#fff" strokeWidth={0.5} />
@@ -362,15 +340,7 @@ export function Step4Print({
               )}
             </Svg>
           </View>
-        )}
       </PaperSheet>
-
-      {aiSheetWarning && (
-        <View style={styles.warnMini}>
-          <AlertTriangle size={14} color="#B45309" strokeWidth={2.3} />
-          <Text style={styles.warnMiniText}>{aiSheetWarning}</Text>
-        </View>
-      )}
 
       <CraftButton
         title="Share / Save PDF"
@@ -390,37 +360,22 @@ export function Step4Print({
           style={{ flex: 1 }}
         />
         <CraftButton
-          title={isGeneratingSheet ? 'Drawing...' : 'Gemini AI Sheet'}
-          variant="soft"
-          small
-          loading={isGeneratingSheet}
-          icon={<MakerBadgeIcon size={17} />}
-          onPress={() => {
-            onGenerateAiSheet();
-            setSheetIdx(2);
-          }}
-          style={{ flex: 1 }}
-        />
-      </View>
-
-      <View style={styles.btnRow}>
-        <CraftButton
-          title="Back"
-          variant="soft"
-          small
-          icon={<ChevronLeft size={15} color={Colors.ink} strokeWidth={2.4} />}
-          onPress={onBack}
-          style={{ flex: 0.65 }}
-        />
-        <CraftButton
           title="Fold Guide & 20s Glue Timer"
           variant="teal"
           small
           icon={<RibbonBadgeIcon size={17} />}
           onPress={() => setGuideOpen(true)}
-          style={{ flex: 1.65 }}
+          style={{ flex: 1.35 }}
         />
       </View>
+
+      <CraftButton
+        title="Back to 3D Studio"
+        variant="soft"
+        small
+        icon={<ChevronLeft size={15} color={Colors.ink} strokeWidth={2.4} />}
+        onPress={onBack}
+      />
 
       <Modal
         visible={guideOpen}

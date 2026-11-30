@@ -88,7 +88,7 @@ export function Step1Snap({
             />
           ) : (
             <View style={styles.sampleWrap}>
-              <SvgXml xml={activeSample.svgMarkup} width={178} height={178} />
+              <SvgXml xml={activeSample.svgMarkup} width={170} height={170} />
               <View style={styles.samplePill}>
                 <Text style={styles.sampleLabel}>
                   Sample: {modelName || activeSample.name}
@@ -96,6 +96,12 @@ export function Step1Snap({
               </View>
             </View>
           )}
+
+          <View style={styles.tipPill} pointerEvents="none">
+            <Text style={styles.tipText} numberOfLines={1}>
+              Tip: Place object on a plain desk, paper, or floor for instant 1-tap cutout
+            </Text>
+          </View>
         </View>
       </PaperSheet>
 
@@ -202,7 +208,26 @@ const styles = StyleSheet.create({
   sampleWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
+    paddingBottom: 22,
+  },
+  tipPill: {
+    position: 'absolute',
+    bottom: 8,
+    left: 10,
+    right: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: Colors.white,
+  },
+  tipText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: Colors.ink,
   },
   samplePill: {
     backgroundColor: Colors.white,

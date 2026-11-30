@@ -1,17 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
-  TextInput,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Sparkles, Layers } from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
-import { CraftButton } from '../CraftButton';
 import {
   ServerNodeIcon,
   PrintSheetIcon,
@@ -20,90 +19,33 @@ import {
   OrigamiCubeIcon,
   RibbonBadgeIcon,
 } from '../CraftIcons';
-import {
-  checkBackendHealth,
-  getEnvDefaultApiUrl,
-  saveActiveApiBaseUrl,
-} from '../../services/api';
+import { BackStyle } from '../../services/localVision';
 import { BadgeState, CreationItem, UserStats } from '../../services/storage';
 
 interface SetupTabViewProps {
-  apiUrl: string;
-  backendOnline: boolean | null;
   paperSize: 'A4' | 'Letter';
+  autoEnhance: boolean;
+  defaultBackStyle: BackStyle;
   badges: BadgeState;
   stats: UserStats;
   creations: CreationItem[];
   onChangePaperSize: (pref: 'A4' | 'Letter') => Promise<void>;
-  onServerSaved: (newUrl: string, ok: boolean) => void;
+  onChangeAutoEnhance: (enabled: boolean) => Promise<void>;
+  onChangeDefaultBackStyle: (style: BackStyle) => Promise<void>;
 }
 
 export const SetupTabView = React.memo(function SetupTabView({
-  apiUrl,
-  backendOnline,
   paperSize,
+  autoEnhance,
+  defaultBackStyle,
   badges,
   stats,
   creations,
   onChangePaperSize,
-  onServerSaved,
+  onChangeAutoEnhance,
+  onChangeDefaultBackStyle,
 }: SetupTabViewProps) {
   const insets = useSafeAreaInsets();
-  const [urlInput, setUrlInput] = useState(apiUrl);
-  const [testing, setTesting] = useState(false);
-  const [connMsg, setConnMsg] = useState<string | null>(null);
-  const [connOk, setConnOk] = useState<boolean>(!!backendOnline);
-
-  useEffect(() => {
-    setUrlInput(apiUrl);
-  }, [apiUrl]);
-
-  useEffect(() => {
-    if (backendOnline !== null) {
-      setConnOk(backendOnline);
-      setConnMsg((prev) =>
-        prev && !prev.startsWith('Connected') && !prev.startsWith('Offline')
-          ? prev
-          : backendOnline
-          ? 'Connected (HTTP 200)'
-          : 'Offline (unreachable)'
-      );
-    }
-  }, [backendOnline]);
-
-  const handleTestConnection = async () => {
-    const clean = urlInput.trim().replace(/\/+$/, '');
-    if (!clean) {
-      setConnOk(false);
-      setConnMsg('Enter a valid URL like http://192.168.1.5:8000');
-      return;
-    }
-    setTesting(true);
-    await saveActiveApiBaseUrl(clean);
-    const res = await checkBackendHealth(clean);
-    setTesting(false);
-    setConnOk(res.ok);
-    setConnMsg(
-      res.ok
-        ? `Connected to ${res.url} (${res.statusText})`
-        : `Cannot reach ${res.url}: ${res.statusText}`
-    );
-    onServerSaved(res.url, res.ok);
-  };
-
-  const handleResetUrl = async () => {
-    const def = getEnvDefaultApiUrl();
-    setUrlInput(def);
-    await saveActiveApiBaseUrl(null);
-    const res = await checkBackendHealth(def);
-    setConnOk(res.ok);
-    setConnMsg(
-      res.ok
-        ? `Reset & connected to ${def}`
-        : `Reset to ${def} (${res.statusText})`
-    );
-    onServerSaved(def, res.ok);
-  };
 
   const builtCount = Math.max(
     stats.craftsBuilt,
@@ -149,49 +91,26 @@ export const SetupTabView = React.memo(function SetupTabView({
       <Text style={styles.setupTitle}>Studio Setup</Text>
 
       <PaperSheet elevated style={styles.card}>
-        <View style={styles.headingRow}>
-          <ServerNodeIcon size={21} />
-          <Text style={styles.cardHeading}>Backend Vision Server URL</Text>
+        <View style={styles.engineHeader}>
+          <View style={styles.headingRow}>
+            <ServerNodeIcon size={22} />
+            <Text style={styles.cardHeading}>On-Device Studio Engine</Text>
+          </View>
+          <View style={styles.offlineBadge}>
+            <View style={styles.offlineDot} />
+            <Text style={styles.offlineBadgeText}>100% Offline</Text>
+          </View>
         </View>
         <Text style={styles.cardSub}>
-          Enter your PC's Wi-Fi IPv4 address running FastAPI on port 8000.
+          Pure JS Vision • 100% Offline • Zero Cloud Required. Photos are lifted, traced into 3D cardstock slabs, and exported to exact millimeter PDFs directly on your phone.
         </Text>
-        <TextInput
-          value={urlInput}
-          onChangeText={setUrlInput}
-          placeholder="http://192.168.1.5:8000"
-          placeholderTextColor="#94a3b8"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          style={styles.input}
-        />
-        {connMsg && (
-          <View style={[styles.statusBox, connOk ? styles.statusOk : styles.statusErr]}>
-            <Text style={[styles.statusText, connOk ? styles.textOk : styles.textErr]}>
-              {connMsg}
-            </Text>
-          </View>
-        )}
-        <CraftButton
-          title={testing ? 'Testing...' : 'Test Connection'}
-          variant="primary"
-          loading={testing}
-          onPress={handleTestConnection}
-        />
-        <CraftButton
-          title="Reset to Default IP"
-          variant="soft"
-          small
-          onPress={handleResetUrl}
-        />
       </PaperSheet>
 
-      <PaperSheet elevated style={styles.paperRow}>
+      <PaperSheet elevated style={styles.prefRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.headingRow}>
             <PrintSheetIcon size={21} />
-            <Text style={styles.cardHeading}>Paper Format</Text>
+            <Text style={styles.cardHeading}>Default Print Paper</Text>
           </View>
           <Text style={styles.cardSub}>Scale for exported PDF sheets</Text>
         </View>
@@ -206,6 +125,63 @@ export const SetupTabView = React.memo(function SetupTabView({
               >
                 <Text style={[styles.segText, active && styles.segTextActive]}>
                   {sz}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </PaperSheet>
+
+      <PaperSheet elevated style={styles.prefRow}>
+        <View style={{ flex: 1 }}>
+          <View style={styles.headingRow}>
+            <Sparkles size={19} color={Colors.fold} strokeWidth={2.4} />
+            <Text style={styles.cardHeading}>Auto-Enhance Photos</Text>
+          </View>
+          <Text style={styles.cardSub}>Crisp white balance & sharpening</Text>
+        </View>
+        <View style={styles.segBtns}>
+          {([true, false] as const).map((val) => {
+            const active = autoEnhance === val;
+            return (
+              <TouchableOpacity
+                key={String(val)}
+                onPress={() => onChangeAutoEnhance(val)}
+                style={[styles.segBtn, active && styles.segBtnActive]}
+              >
+                <Text style={[styles.segText, active && styles.segTextActive]}>
+                  {val ? 'On' : 'Off'}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </PaperSheet>
+
+      <PaperSheet elevated style={styles.prefRow}>
+        <View style={{ flex: 1 }}>
+          <View style={styles.headingRow}>
+            <Layers size={19} color={Colors.fold} strokeWidth={2.4} />
+            <Text style={styles.cardHeading}>Default Back Face</Text>
+          </View>
+          <Text style={styles.cardSub}>Mirrored art or solid cardstock</Text>
+        </View>
+        <View style={styles.segBtnsWide}>
+          {(
+            [
+              { id: 'mirror', label: 'Mirrored' },
+              { id: 'solid', label: 'Solid Color' },
+            ] as const
+          ).map((opt) => {
+            const active = defaultBackStyle === opt.id;
+            return (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => onChangeDefaultBackStyle(opt.id)}
+                style={[styles.segBtn, active && styles.segBtnActive]}
+              >
+                <Text style={[styles.segText, active && styles.segTextActive]}>
+                  {opt.label}
                 </Text>
               </TouchableOpacity>
             );
@@ -262,7 +238,7 @@ export const SetupTabView = React.memo(function SetupTabView({
 const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
-    gap: 14,
+    gap: 13,
   },
   setupTitle: {
     fontSize: 30,
@@ -276,13 +252,39 @@ const styles = StyleSheet.create({
   card: {
     gap: 10,
   },
+  engineHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  offlineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#DCFCE7',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  offlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#10B981',
+  },
+  offlineBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#166534',
+  },
   headingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
   },
   cardHeading: {
-    fontSize: 15.5,
+    fontSize: 15,
     fontWeight: '800',
     color: Colors.ink,
   },
@@ -291,27 +293,7 @@ const styles = StyleSheet.create({
     color: Colors.muted,
     lineHeight: 17,
   },
-  input: {
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.softSkyBorder,
-    backgroundColor: Colors.softSky,
-    color: Colors.ink,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  statusBox: {
-    padding: 9,
-    borderRadius: 12,
-  },
-  statusOk: { backgroundColor: '#DCFCE7' },
-  statusErr: { backgroundColor: Colors.dangerBg },
-  statusText: { fontSize: 12, fontWeight: '700' },
-  textOk: { color: '#166534' },
-  textErr: { color: Colors.dangerText },
-  paperRow: {
+  prefRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -319,13 +301,23 @@ const styles = StyleSheet.create({
   },
   segBtns: {
     flexDirection: 'row',
-    gap: 5,
+    gap: 4,
     backgroundColor: Colors.softSky,
     borderWidth: 1,
     borderColor: Colors.softSkyBorder,
     padding: 4,
     borderRadius: 999,
-    width: 142,
+    width: 132,
+  },
+  segBtnsWide: {
+    flexDirection: 'row',
+    gap: 4,
+    backgroundColor: Colors.softSky,
+    borderWidth: 1,
+    borderColor: Colors.softSkyBorder,
+    padding: 4,
+    borderRadius: 999,
+    width: 158,
   },
   segBtn: {
     flex: 1,
@@ -339,7 +331,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   segText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     color: Colors.muted,
   },

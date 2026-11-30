@@ -7,6 +7,7 @@ export interface Studio3DPayload {
   heightCm: number;
   depthCm: number;
   includeStand: boolean;
+  backStyle?: 'mirror' | 'solid';
   unfoldProgress: number; // 0..100
   spin: boolean;
 }
@@ -253,7 +254,7 @@ export function buildStudio3DHtml(initial: Studio3DPayload): string {
     shaderUniforms = [];
   }
 
-  function makeSharpTexture(src, mirror, cb) {
+  function makeSharpTexture(src, mirror, tintHex, cb) {
     var img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = function() {
@@ -268,11 +269,19 @@ export function buildStudio3DHtml(initial: Studio3DPayload): string {
       var ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+      ctx.save();
       if (mirror) {
         ctx.translate(cw, 0);
         ctx.scale(-1, 1);
       }
       ctx.drawImage(img, 0, 0, cw, ch);
+      ctx.restore();
+      if (tintHex) {
+        ctx.globalCompositeOperation = 'source-in';
+        ctx.fillStyle = tintHex;
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.globalCompositeOperation = 'source-over';
+      }
 
       var tex = new THREE.CanvasTexture(c);
       tex.generateMipmaps = false;
@@ -352,8 +361,9 @@ export function buildStudio3DHtml(initial: Studio3DPayload): string {
 
   function rebuildMesh(cfg) {
     state = cfg;
-    makeSharpTexture(cfg.imageUri, false, function(frontTex, aspect) {
-      makeSharpTexture(cfg.imageUri, true, function(backTex) {
+    var backTint = cfg.backStyle === 'solid' ? (cfg.edgeColorHex || '#2ec4b6') : null;
+    makeSharpTexture(cfg.imageUri, false, null, function(frontTex, aspect) {
+      makeSharpTexture(cfg.imageUri, true, backTint, function(backTex) {
         disposeGroup(root);
 
         var baseH = cfg.heightCm || 18;
@@ -444,10 +454,13 @@ export function buildStudio3DHtml(initial: Studio3DPayload): string {
     var needsRebuild =
       nextCfg.imageUri !== lastUri ||
       nextCfg.edgeColorHex !== state.edgeColorHex ||
+      nextCfg.depthCm !== state.depthCm ||
+      nextCfg.backStyle !== state.backStyle ||
       (nextCfg.contour ? nextCfg.contour.length : 0) !== lastContourLen;
 
     state.includeStand = !!nextCfg.includeStand;
     state.spin = !!nextCfg.spin;
+    state.backStyle = nextCfg.backStyle || 'mirror';
     targetUnfold = nextCfg.unfoldProgress || 0;
 
     if (needsRebuild) {

@@ -37,7 +37,6 @@ import {
   OrigamiCubeIcon,
   StreakFlameIcon,
   PrintSheetIcon,
-  ServerNodeIcon,
 } from '../CraftIcons';
 import { CreationItem, UserStats } from '../../services/storage';
 import { SAMPLE_TEMPLATES } from '../../utils/sampleTemplates';
@@ -154,16 +153,14 @@ function TactileBentoCard({
 interface HomeTabViewProps {
   creations: CreationItem[];
   stats: UserStats;
-  backendOnline: boolean | null;
-  onOpenServerModal: () => void;
+  onOpenSetup: () => void;
   onGoToPacks: () => void;
 }
 
 export const HomeTabView = React.memo(function HomeTabView({
   creations,
   stats,
-  backendOnline,
-  onOpenServerModal,
+  onOpenSetup,
   onGoToPacks,
 }: HomeTabViewProps) {
   const router = useRouter();
@@ -247,32 +244,20 @@ export const HomeTabView = React.memo(function HomeTabView({
         </View>
 
         <TouchableOpacity
-          onPress={onOpenServerModal}
+          onPress={onOpenSetup}
           activeOpacity={0.82}
-          style={styles.serverOuter}
-          accessibilityLabel="Server Status"
+          style={styles.offlineOuter}
+          accessibilityLabel="On-Device Offline Engine Ready"
         >
           <LinearGradient
             colors={['#FFFFFF', '#EEF5FF']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.serverCircleBtn}
+            style={styles.offlinePill}
           >
-            <ServerNodeIcon size={22} />
+            <View style={styles.offlineDot} />
+            <Text style={styles.offlineText}>Offline Ready</Text>
           </LinearGradient>
-          <View
-            style={[
-              styles.liveDot,
-              {
-                backgroundColor:
-                  backendOnline === null
-                    ? Colors.gold
-                    : backendOnline
-                    ? '#22C55E'
-                    : Colors.cut,
-              },
-            ]}
-          />
         </TouchableOpacity>
       </View>
 
@@ -577,31 +562,31 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#2A4E6E',
   },
-  serverOuter: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+  offlineOuter: {
+    borderRadius: 999,
     backgroundColor: Colors.white,
-    position: 'relative',
     ...Shadows.pill,
   },
-  serverCircleBtn: {
-    flex: 1,
-    borderRadius: 23,
+  offlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.96)',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  liveDot: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: Colors.white,
+  offlineDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#10B981',
+  },
+  offlineText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: Colors.ink,
   },
   heroOuterShadow: {
     borderRadius: 30,

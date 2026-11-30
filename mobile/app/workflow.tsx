@@ -14,7 +14,6 @@ import Animated, {
   FadeInRight,
   FadeInLeft,
   useSharedValue,
-  useAnimatedStyle,
   withSpring,
 } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
@@ -24,24 +23,26 @@ import { X, ChevronLeft } from 'lucide-react-native';
 
 import { Colors } from '../constants/theme';
 import { CuttingMatBackground } from '../components/CuttingMatBackground';
-import { ServerUrlModal } from '../components/ServerUrlModal';
 import {
-  uploadScanBase64,
-  pollJobUntilDone,
-  getProjectAssets,
-  triggerPolish,
-  triggerCutoutSheet,
+  BackStyle,
+  DepthPreset,
+  VisionExportPayload,
+  buildPaletteFromSeed,
+  computePerimeterMm,
   normalizeContourPoints,
-  fetchImageAsBase64,
-} from '../services/api';
+} from '../services/localVision';
 import {
   saveCreation,
   updateCreation,
   getSavedCreations,
+  getStats,
   checkAndUnlockBadges,
   incrementScanned,
   getPaperPreference,
   setPaperPreference,
+  getAutoEnhancePreference,
+  setAutoEnhancePreference,
+  getDefaultBackStylePreference,
   CreationItem,
 } from '../services/storage';
 import {
@@ -60,7 +61,7 @@ import { Step4Print } from '../components/workflow/Step4Print';
 const STEP_TITLES = [
   '',
   '1. Snap Object',
-  '2. Crisp Cutout',
+  '2. Cutout Studio',
   '3. Crisp 3D & Unfold',
   '4. Print & Fold',
 ];
@@ -77,7 +78,6 @@ export default function WorkflowScreen() {
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [navDir, setNavDir] = useState<'fwd' | 'back'>('fwd');
   const [scrollLocked, setScrollLocked] = useState<boolean>(false);
-  const [serverModalOpen, setServerModalOpen] = useState<boolean>(false);
 
   const stepProgress = useSharedValue(25);
   useEffect(() => {
@@ -100,31 +100,31 @@ export default function WorkflowScreen() {
   const [modelName, setModelName] = useState<string>(SAMPLE_TEMPLATES.crossing.name);
   const [category, setCategory] = useState<string>(SAMPLE_TEMPLATES.crossing.category);
   const [edgeColorHex, setEdgeColorHex] = useState<string>(SAMPLE_TEMPLATES.crossing.edgeColorHex);
+  const [paletteSwatches, setPaletteSwatches] = useState<string[]>(
+    buildPaletteFromSeed(SAMPLE_TEMPLATES.crossing.edgeColorHex)
+  );
 
   // Step 1 & Step 2 State
   const [capturedUri, setCapturedUri] = useState<string | null>(null);
-  const [capturedBase64, setCapturedBase64] = useState<string | null>(null);
+  const [capturedDataUri, setCapturedDataUri] = useState<string | null>(null);
   const [cutoutBase64, setCutoutBase64] = useState<string | null>(null);
-  const [aiSource, setAiSource] = useState<string | null>(null);
-  const [aiWarning, setAiWarning] = useState<string | null>(null);
-  const [isProcessingUpload, setIsProcessingUpload] = useState<boolean>(false);
-  const [uploadProgress, setUploadProgress] = useState<number>(0);
-  const [uploadProgressDesc, setUploadProgressDesc] = useState<string>('');
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [isPolishing, setIsPolishing] = useState<boolean>(false);
+  const [mirroredBase64, setMirroredBase64] = useState<string | null>(null);
+  const [solidBackBase64, setSolidBackBase64] = useState<string | null>(null);
+  const [enhanceQuality, setEnhanceQuality] = useState<boolean>(true);
 
   // Step 3 State
   const [contour, setContour] = useState<ContourPoint[]>(SAMPLE_TEMPLATES.crossing.contour);
+  const [aspectRatio, setAspectRatio] = useState<number>(0.85);
   const [perimeterMm, setPerimeterMm] = useState<number>(520);
   const [heightCm, setHeightCm] = useState<number>(18);
+  const [autoDepthCm, setAutoDepthCm] = useState<number>(2.5);
   const [depthCm, setDepthCm] = useState<number>(2.5);
+  const [depthPreset, setDepthPreset] = useState<DepthPreset>('auto');
   const [includeStand, setIncludeStand] = useState<boolean>(true);
+  const [backStyle, setBackStyle] = useState<BackStyle>('mirror');
 
   // Step 4 State
   const [paperSize, setPaperSize] = useState<'A4' | 'Letter'>('A4');
-  const [aiSheetBase64, setAiSheetBase64] = useState<string | null>(null);
-  const [aiSheetWarning, setAiSheetWarning] = useState<string | null>(null);
-  const [isGeneratingSheet, setIsGeneratingSheet] = useState<boolean>(false);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [glueTimerSec, setGlueTimerSec] = useState<number>(20);
@@ -137,7 +137,15 @@ export default function WorkflowScreen() {
   const activeArtworkUri = cutoutBase64 || svgMarkupToDataUri(activeSample.svgMarkup);
 
   useEffect(() => {
-    getPaperPreference().then(setPaperSize);
+    Promise.all([
+      getPaperPreference(),
+      getAutoEnhancePreference(),
+      getDefaultBackStylePreference(),
+    ]).then(([paper, enh, defBack]) => {
+      setPaperSize(paper);
+      setEnhanceQuality(enh);
+      setBackStyle(defBack);
+    });
 
     const bootFromParams = async () => {
       if (params.creationId) {
@@ -190,21 +198,24 @@ export default function WorkflowScreen() {
     const tpl = SAMPLE_TEMPLATES[sampleKey];
     setIsRealPhoto(false);
     setCapturedUri(null);
-    setCapturedBase64(null);
-    setUploadError(null);
+    setCapturedDataUri(null);
     setSelectedSampleId(tpl.id);
     setProjectId(`sample_${tpl.id}_${Date.now()}`);
     setModelName(tpl.name);
     setCategory(tpl.category);
     setEdgeColorHex(tpl.edgeColorHex);
+    setPaletteSwatches(buildPaletteFromSeed(tpl.edgeColorHex));
     setHeightCm(tpl.heightCm);
+    setAutoDepthCm(tpl.depthCm);
     setDepthCm(tpl.depthCm);
+    setDepthPreset('auto');
+    setAspectRatio(0.85);
     setIncludeStand(tpl.suggestStand);
     setContour(tpl.contour);
+    setPerimeterMm(computePerimeterMm(tpl.contour, tpl.heightCm, 0.85));
     setCutoutBase64(svgMarkupToDataUri(tpl.svgMarkup));
-    setAiSource(null);
-    setAiWarning(null);
-    setAiSheetBase64(null);
+    setMirroredBase64(null);
+    setSolidBackBase64(null);
   };
 
   const applyCreationItem = (c: CreationItem) => {
@@ -213,12 +224,16 @@ export default function WorkflowScreen() {
     setSelectedSampleId(c.sampleId || null);
     setModelName(c.name);
     setCategory(c.category);
-    setEdgeColorHex(c.edgeColorHex || '#2ec4b6');
+    const col = c.edgeColorHex || '#2ec4b6';
+    setEdgeColorHex(col);
+    setPaletteSwatches(c.paletteSwatches?.length ? c.paletteSwatches : buildPaletteFromSeed(col));
     setHeightCm(c.heightCm || 18);
+    setAutoDepthCm(c.depthCm || 2.5);
     setDepthCm(c.depthCm || 2.5);
+    setDepthPreset('auto');
+    setAspectRatio(c.aspectRatio || 0.85);
     setIncludeStand(c.includeStand !== false);
-    setAiSource(c.aiSource || null);
-    setAiWarning(c.aiWarning || null);
+    if (c.backStyle) setBackStyle(c.backStyle);
     if (c.trimmedBase64 || c.trimmedUrl) {
       setCutoutBase64(c.trimmedBase64 || c.trimmedUrl || null);
     } else if (c.sampleId && SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES]) {
@@ -226,21 +241,29 @@ export default function WorkflowScreen() {
         svgMarkupToDataUri(SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES].svgMarkup)
       );
     }
+    setMirroredBase64(c.mirroredBase64 || null);
+    setSolidBackBase64(c.solidBackBase64 || null);
     if (c.contour?.points?.length) {
-      setContour(normalizeContourPoints(c.contour.points));
-      setPerimeterMm(c.contour.perimeterMm || 520);
+      const norm = normalizeContourPoints(c.contour.points);
+      setContour(norm);
+      setPerimeterMm(c.contour.perimeterMm || computePerimeterMm(norm, c.heightCm || 18, c.aspectRatio || 0.85));
     } else if (c.sampleId && SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES]) {
       setContour(SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES].contour);
     }
-    if (c.sheetBase64) setAiSheetBase64(c.sheetBase64);
   };
 
   const persistProgress = async (
     nextStatus: 'Ready' | 'Building' | 'Built' = 'Ready',
-    overrideStep?: number
+    overrideStep?: number,
+    overrideFields?: Partial<CreationItem>
   ) => {
     const stepVal = overrideStep ?? currentStep;
     await checkAndUnlockBadges(stepVal, nextStatus);
+    const finalCutout = overrideFields?.trimmedBase64 ?? cutoutBase64;
+    const finalContour = overrideFields?.contour?.points ?? contour;
+    const finalPerim = overrideFields?.contour?.perimeterMm ?? perimeterMm;
+    const finalEdge = overrideFields?.edgeColorHex ?? edgeColorHex;
+
     await saveCreation({
       id: projectId,
       name: modelName,
@@ -248,20 +271,22 @@ export default function WorkflowScreen() {
       status: nextStatus,
       buildStep: nextStatus === 'Built' ? 5 : 0,
       totalSteps: 5,
-      heightCm,
-      depthCm,
-      includeStand,
+      heightCm: overrideFields?.heightCm ?? heightCm,
+      depthCm: overrideFields?.depthCm ?? depthCm,
+      aspectRatio: overrideFields?.aspectRatio ?? aspectRatio,
+      includeStand: overrideFields?.includeStand ?? includeStand,
+      backStyle: overrideFields?.backStyle ?? backStyle,
       sampleId: isRealPhoto ? null : selectedSampleId,
       updatedAt: Date.now(),
-      edgeColorHex,
-      aiSource,
-      aiWarning,
-      trimmedBase64: cutoutBase64?.startsWith('data:image/png') ? cutoutBase64 : undefined,
-      sheetBase64: aiSheetBase64 || undefined,
+      edgeColorHex: finalEdge,
+      paletteSwatches: overrideFields?.paletteSwatches ?? paletteSwatches,
+      trimmedBase64: finalCutout?.startsWith('data:image/png') ? finalCutout : undefined,
+      mirroredBase64: overrideFields?.mirroredBase64 ?? (mirroredBase64 || undefined),
+      solidBackBase64: overrideFields?.solidBackBase64 ?? (solidBackBase64 || undefined),
       contour: {
-        points: contour,
-        perimeterMm,
-        edgeColorHex,
+        points: finalContour,
+        perimeterMm: finalPerim,
+        edgeColorHex: finalEdge,
         smoothness: 'Medium',
       },
     });
@@ -273,25 +298,35 @@ export default function WorkflowScreen() {
     await persistProgress(next === 4 ? 'Building' : 'Ready', next);
   };
 
-  // ── Step 1 Capture & Base64 Compression ─────────────────────────────────────
+  // ── Step 1 Capture & On-Device Preprocessing (Zero Network) ─────────────────
 
   const compressAndSetImage = async (uri: string) => {
     try {
       const manip = await ImageManipulator.manipulateAsync(
         uri,
-        [{ resize: { width: 1024 } }],
+        [{ resize: { width: 900 } }],
         {
-          compress: 0.9,
+          compress: 0.92,
           format: ImageManipulator.SaveFormat.JPEG,
           base64: true,
         }
       );
+      if (!manip.base64) {
+        throw new Error('Could not encode selected photo.');
+      }
+      const stats = await getStats();
+      const nextNum = Math.max(1, (stats.objectsScanned || 0) + 1);
+
+      setProjectId(`craft_${Date.now()}`);
       setCapturedUri(manip.uri);
-      setCapturedBase64(manip.base64 || null);
+      setCapturedDataUri(`data:image/jpeg;base64,${manip.base64}`);
+      setCutoutBase64(null);
+      setMirroredBase64(null);
+      setSolidBackBase64(null);
       setIsRealPhoto(true);
       setSelectedSampleId(null);
-      setUploadError(null);
-      setAiSheetBase64(null);
+      setModelName(`Craft #${nextNum}`);
+      setCategory('Custom Scan');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (err: any) {
       Alert.alert('Image Error', err?.message || 'Could not process selected photo.');
@@ -322,61 +357,10 @@ export default function WorkflowScreen() {
     }
   };
 
-  // ── Step 2 JSON Base64 Upload & Assets Fetch ────────────────────────────────
-
-  const runRealPhotoUpload = async () => {
-    if (!capturedUri || !capturedBase64) return;
-    setIsProcessingUpload(true);
-    setUploadError(null);
-    setUploadProgress(15);
-    setUploadProgressDesc('Sending compressed photo to FastAPI...');
-
-    try {
-      const scanRes = await uploadScanBase64(capturedBase64, 'image/jpeg', 'scan.jpg');
-      setProjectId(scanRes.project_id);
-
-      await pollJobUntilDone(scanRes.job_id, (prog, desc) => {
-        setUploadProgress(prog);
-        setUploadProgressDesc(desc);
-      });
-
-      setUploadProgressDesc('Loading full-res transparent cutout...');
-      const assets = await getProjectAssets(scanRes.project_id);
-
-      // Prefer sharp full-res trimmed_base64 (up to 1024px) over 512px preview
-      const sharpImg = assets.polished_base64 || assets.trimmed_base64 || assets.preview_base64;
-      if (!sharpImg) {
-        throw new Error('Server completed processing but returned no cutout PNG.');
-      }
-
-      setCutoutBase64(sharpImg);
-      setModelName(assets.suggested_name || assets.object_name || 'Custom Craft');
-      setCategory(assets.category || 'Everyday');
-      setHeightCm(Math.max(12, Math.min(24, Math.round(assets.estimated_height_cm || 18))));
-      setEdgeColorHex(assets.edge_color || '#2ec4b6');
-      setAiSource(assets.ai_source || 'fallback');
-      setAiWarning(assets.ai_warning || null);
-
-      if (assets.contour?.points?.length) {
-        setContour(normalizeContourPoints(assets.contour.points));
-        setPerimeterMm(assets.perimeter_mm || assets.contour.perimeter_mm || 500);
-      }
-
-      await incrementScanned();
-      await checkAndUnlockBadges(2);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (err: any) {
-      setUploadError(err?.message || 'Could not process real photo on server.');
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } finally {
-      setIsProcessingUpload(false);
-    }
-  };
-
   const confirmCaptureAndLift = async () => {
-    if (isRealPhoto && capturedUri) {
+    if (isRealPhoto && capturedDataUri) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       jumpToStep(2);
-      await runRealPhotoUpload();
     } else if (selectedSampleId) {
       applySampleTemplate(selectedSampleId as keyof typeof SAMPLE_TEMPLATES);
       await incrementScanned();
@@ -384,74 +368,97 @@ export default function WorkflowScreen() {
     }
   };
 
-  const handlePolish = async () => {
-    if (!isRealPhoto) return;
-    setIsPolishing(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    try {
-      const res = await triggerPolish(projectId, ['edges']);
-      if (res.polished_base64) setCutoutBase64(res.polished_base64);
-      if (res.contour?.points?.length) {
-        setContour(normalizeContourPoints(res.contour.points));
-        setPerimeterMm(res.contour.perimeter_mm || perimeterMm);
-        setEdgeColorHex(res.contour.edge_color_hex || edgeColorHex);
-      }
-      setAiSource(res.ai_source || 'fallback');
-      setAiWarning(res.ai_warning || null);
-      if (res.ai_source === 'gemini') {
-        Alert.alert('AI Polish Applied', 'Cutout sharpened & edges healed!');
-      } else if (res.ai_warning) {
-        Alert.alert('AI Polish Notice', res.ai_warning);
-      }
-    } catch (err: any) {
-      Alert.alert('Polish Error', err?.message || 'Failed to polish cutout.');
-    } finally {
-      setIsPolishing(false);
-    }
+  // ── Step 2 On-Device Vision Export Handler ──────────────────────────────────
+
+  const handleVisionExport = async (payload: VisionExportPayload) => {
+    const normContour = normalizeContourPoints(payload.contourNorm);
+    const nextAspect = payload.aspectRatio || 0.85;
+    const nextH = payload.guessedHeightCm || 18;
+    const nextD = payload.guessedDepthCm || 3.2;
+    const nextEdge = payload.edgeColorHex || '#2ec4b6';
+    const nextSwatches = payload.paletteSwatches?.length
+      ? payload.paletteSwatches
+      : buildPaletteFromSeed(nextEdge);
+    const nextPerim = payload.perimeterMm || computePerimeterMm(normContour, nextH, nextAspect);
+
+    setCutoutBase64(payload.trimmedBase64);
+    setMirroredBase64(payload.mirroredBase64);
+    setSolidBackBase64(payload.solidBackBase64);
+    setContour(normContour);
+    setAspectRatio(nextAspect);
+    setEdgeColorHex(nextEdge);
+    setPaletteSwatches(nextSwatches);
+    setHeightCm(nextH);
+    setAutoDepthCm(nextD);
+    setDepthCm(nextD);
+    setDepthPreset('auto');
+    setIncludeStand(payload.suggestStand !== false);
+    setPerimeterMm(nextPerim);
+
+    await incrementScanned();
+    await persistProgress('Ready', 3, {
+      trimmedBase64: payload.trimmedBase64,
+      mirroredBase64: payload.mirroredBase64,
+      solidBackBase64: payload.solidBackBase64,
+      edgeColorHex: nextEdge,
+      paletteSwatches: nextSwatches,
+      heightCm: nextH,
+      depthCm: nextD,
+      aspectRatio: nextAspect,
+      includeStand: payload.suggestStand !== false,
+      contour: {
+        points: normContour,
+        perimeterMm: nextPerim,
+        edgeColorHex: nextEdge,
+        smoothness: 'Medium',
+      },
+    });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    jumpToStep(3);
   };
 
-  // ── Step 4 Print, FileSystem Share & Gemini Sheet ───────────────────────────
+  // ── Step 3 Geometry & Swatch Controls ───────────────────────────────────────
 
-  const handleGenerateAiSheet = async () => {
-    setIsGeneratingSheet(true);
-    setAiSheetWarning(null);
-    try {
-      if (isRealPhoto) {
-        const res = await triggerCutoutSheet(projectId);
-        if (res.sheet_base64) {
-          setAiSheetBase64(res.sheet_base64);
-        } else if (res.sheet_url) {
-          const b64 = await fetchImageAsBase64(res.sheet_url);
-          if (b64) setAiSheetBase64(b64);
-        }
-        setAiSheetWarning(res.ai_warning || null);
-      } else {
-        setAiSheetWarning(
-          'Sample crafts use exact-scale Sheet 1 & Sheet 2 vectors; scan a real object with GEMINI_API_KEY configured for AI-illustrated sheets.'
-        );
-      }
-    } catch (err: any) {
-      setAiSheetWarning(err?.message || 'Could not generate AI sheet.');
-    } finally {
-      setIsGeneratingSheet(false);
-    }
+  const handleChangeHeight = (nextH: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setHeightCm(nextH);
+    setPerimeterMm(computePerimeterMm(contour, nextH, aspectRatio));
   };
 
-  const buildPdfHtml = async (): Promise<string> => {
-    const resolvedArt = cutoutBase64 || (await fetchImageAsBase64(activeArtworkUri)) || activeArtworkUri;
+  const handleSelectDepthPreset = (preset: DepthPreset) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setDepthPreset(preset);
+    const nextD = preset === 'slim' ? 1.5 : preset === 'deep' ? 3.5 : autoDepthCm;
+    setDepthCm(nextD);
+  };
+
+  const handleSelectEdgeColor = (hex: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setEdgeColorHex(hex);
+  };
+
+  const handleChangeBackStyle = (style: BackStyle) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setBackStyle(style);
+  };
+
+  // ── Step 4 Offline Print & FileSystem Share ─────────────────────────────────
+
+  const buildPdfHtml = (): string => {
     return generatePrintHtml({
       modelName,
       category,
       paperSize,
       heightCm,
       depthCm,
+      aspectRatio,
       moldStyle: 'block',
       includeStand,
+      backStyle,
       edgeColorHex,
       perimeterMm,
       contour,
-      artworkUri: resolvedArt,
-      aiSheetBase64,
+      artworkUri: activeArtworkUri,
     });
   };
 
@@ -459,7 +466,7 @@ export default function WorkflowScreen() {
     setIsPrinting(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const html = await buildPdfHtml();
+      const html = buildPdfHtml();
       await printHtmlDirectly(html);
       await checkAndUnlockBadges(4);
     } catch (err: any) {
@@ -473,7 +480,7 @@ export default function WorkflowScreen() {
     setIsSharing(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const html = await buildPdfHtml();
+      const html = buildPdfHtml();
       await sharePrintablePdf(html, modelName, paperSize);
       await checkAndUnlockBadges(4);
     } catch (err: any) {
@@ -497,7 +504,6 @@ export default function WorkflowScreen() {
   return (
     <CuttingMatBackground showTopRuler={false}>
       <View style={styles.flexOne}>
-        {/* Header with explicit SafeAreaInsets */}
         <View
           style={[
             styles.wfHeader,
@@ -522,7 +528,6 @@ export default function WorkflowScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 4 Bright Progress Bars */}
         <View style={styles.segmentsRow}>
           {[1, 2, 3, 4].map((st) => {
             const isDone = st < currentStep;
@@ -562,9 +567,10 @@ export default function WorkflowScreen() {
                 onSelectSample={(id) => applySampleTemplate(id)}
                 onRetake={() => {
                   setCapturedUri(null);
-                  setCapturedBase64(null);
+                  setCapturedDataUri(null);
                   setIsRealPhoto(false);
                   setSelectedSampleId('crossing');
+                  applySampleTemplate('crossing');
                 }}
                 onConfirm={confirmCaptureAndLift}
               />
@@ -572,23 +578,21 @@ export default function WorkflowScreen() {
 
             {currentStep === 2 && (
               <Step2Cutout
+                photoDataUri={capturedDataUri}
                 cutoutUri={cutoutBase64}
                 sampleId={selectedSampleId}
                 isRealPhoto={isRealPhoto}
                 modelName={modelName}
-                aiSource={aiSource}
-                aiWarning={aiWarning}
-                isProcessingUpload={isProcessingUpload}
-                uploadProgress={uploadProgress}
-                uploadProgressDesc={uploadProgressDesc}
-                isPolishing={isPolishing}
-                uploadError={uploadError}
+                enhanceQuality={enhanceQuality}
                 onChangeName={setModelName}
-                onPolish={handlePolish}
-                onRetryScan={runRealPhotoUpload}
-                onEditServerUrl={() => setServerModalOpen(true)}
+                onToggleEnhance={(next) => {
+                  setEnhanceQuality(next);
+                  setAutoEnhancePreference(next);
+                }}
+                onVisionExport={handleVisionExport}
                 onRetake={() => jumpToStep(1)}
                 onNext={() => goToStep(3)}
+                onScrollLock={setScrollLocked}
               />
             )}
 
@@ -597,10 +601,16 @@ export default function WorkflowScreen() {
                 artworkUri={activeArtworkUri}
                 contour={contour}
                 edgeColorHex={edgeColorHex}
+                paletteSwatches={paletteSwatches}
                 heightCm={heightCm}
                 depthCm={depthCm}
+                depthPreset={depthPreset}
                 includeStand={includeStand}
-                onChangeHeight={setHeightCm}
+                backStyle={backStyle}
+                onChangeHeight={handleChangeHeight}
+                onSelectDepthPreset={handleSelectDepthPreset}
+                onSelectEdgeColor={handleSelectEdgeColor}
+                onChangeBackStyle={handleChangeBackStyle}
                 onToggleStand={() => setIncludeStand((v) => !v)}
                 onBack={() => jumpToStep(2)}
                 onNext={() => goToStep(4)}
@@ -615,16 +625,15 @@ export default function WorkflowScreen() {
                 paperSize={paperSize}
                 heightCm={heightCm}
                 depthCm={depthCm}
+                aspectRatio={aspectRatio}
                 includeStand={includeStand}
+                backStyle={backStyle}
                 edgeColorHex={edgeColorHex}
                 perimeterMm={perimeterMm}
                 contour={contour}
                 artworkUri={activeArtworkUri}
                 sampleId={selectedSampleId}
                 isRealPhoto={isRealPhoto}
-                aiSheetBase64={aiSheetBase64}
-                aiSheetWarning={aiSheetWarning}
-                isGeneratingSheet={isGeneratingSheet}
                 isPrinting={isPrinting}
                 isSharing={isSharing}
                 glueTimerSec={glueTimerSec}
@@ -633,7 +642,6 @@ export default function WorkflowScreen() {
                   setPaperSize(sz);
                   setPaperPreference(sz);
                 }}
-                onGenerateAiSheet={handleGenerateAiSheet}
                 onPrint={handlePrintPdf}
                 onShare={handleSharePdf}
                 onStartTimer={() => {
@@ -647,11 +655,6 @@ export default function WorkflowScreen() {
             )}
           </Animated.View>
         </ScrollView>
-
-        <ServerUrlModal
-          visible={serverModalOpen}
-          onClose={() => setServerModalOpen(false)}
-        />
       </View>
     </CuttingMatBackground>
   );

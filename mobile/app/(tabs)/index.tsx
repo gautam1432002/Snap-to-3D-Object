@@ -8,20 +8,23 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CuttingMatBackground } from '../../components/CuttingMatBackground';
 import { GlassTabBar } from '../../components/GlassTabBar';
-import { ServerUrlModal } from '../../components/ServerUrlModal';
 import { HomeTabView } from '../../components/tabs/HomeTabView';
 import { PacksTabView } from '../../components/tabs/PacksTabView';
 import { VaultTabView } from '../../components/tabs/VaultTabView';
 import { SetupTabView } from '../../components/tabs/SetupTabView';
-import { checkBackendHealth, getActiveApiBaseUrl } from '../../services/api';
+import { BackStyle } from '../../services/localVision';
 import {
   BadgeState,
   CreationItem,
   deleteCreation,
+  getAutoEnhancePreference,
   getBadges,
+  getDefaultBackStylePreference,
   getPaperPreference,
   getSavedCreations,
   getStats,
+  setAutoEnhancePreference,
+  setDefaultBackStylePreference,
   setPaperPreference,
   UserStats,
 } from '../../services/storage';
@@ -34,18 +37,17 @@ export default function PanoramicTabsScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const pagerRef = useRef<Animated.ScrollView>(null);
 
-  const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
-  const [apiUrl, setApiUrl] = useState('');
   const [creations, setCreations] = useState<CreationItem[]>([]);
   const [stats, setStats] = useState<UserStats>({ objectsScanned: 0, craftsBuilt: 0 });
   const [paperPref, setPaperPref] = useState<'A4' | 'Letter'>('A4');
+  const [autoEnhance, setAutoEnhance] = useState<boolean>(true);
+  const [defaultBackStyle, setDefaultBackStyle] = useState<BackStyle>('mirror');
   const [badges, setBadges] = useState<BadgeState>({
     firstCutout: false,
     crisp3d: false,
     printer: false,
     masterFolder: false,
   });
-  const [serverModalOpen, setServerModalOpen] = useState(false);
 
   const scrollX = useSharedValue(0);
   const isDockControlledSV = useSharedValue(0);
@@ -58,20 +60,20 @@ export default function PanoramicTabsScreen() {
   }, [pageWidth]);
 
   const refreshData = useCallback(async () => {
-    const [health, list, userStats, pref, badgeState, activeUrl] = await Promise.all([
-      checkBackendHealth(),
+    const [list, userStats, pref, enh, backPref, badgeState] = await Promise.all([
       getSavedCreations(),
       getStats(),
       getPaperPreference(),
+      getAutoEnhancePreference(),
+      getDefaultBackStylePreference(),
       getBadges(),
-      getActiveApiBaseUrl(),
     ]);
-    setBackendOnline(health.ok);
     setCreations(list);
     setStats(userStats);
     setPaperPref(pref);
+    setAutoEnhance(enh);
+    setDefaultBackStyle(backPref);
     setBadges(badgeState);
-    setApiUrl(activeUrl);
   }, []);
 
   useFocusEffect(
@@ -92,9 +94,10 @@ export default function PanoramicTabsScreen() {
     [pageWidth]
   );
 
-  const handleOpenServerModal = useCallback(() => {
-    setServerModalOpen(true);
-  }, []);
+  const handleOpenSetup = useCallback(() => {
+    isDockControlledSV.value = 0;
+    pagerRef.current?.scrollTo({ x: 3 * pageWidth, animated: true });
+  }, [pageWidth]);
 
   const handleGoToPacks = useCallback(() => {
     isDockControlledSV.value = 0;
@@ -141,9 +144,14 @@ export default function PanoramicTabsScreen() {
     await setPaperPreference(pref);
   }, []);
 
-  const handleServerSaved = useCallback((newUrl: string, ok: boolean) => {
-    setApiUrl(newUrl);
-    setBackendOnline(ok);
+  const handleChangeAutoEnhance = useCallback(async (enabled: boolean) => {
+    setAutoEnhance(enabled);
+    await setAutoEnhancePreference(enabled);
+  }, []);
+
+  const handleChangeDefaultBackStyle = useCallback(async (style: BackStyle) => {
+    setDefaultBackStyle(style);
+    await setDefaultBackStylePreference(style);
   }, []);
 
   return (
@@ -164,8 +172,7 @@ export default function PanoramicTabsScreen() {
           <HomeTabView
             creations={creations}
             stats={stats}
-            backendOnline={backendOnline}
-            onOpenServerModal={handleOpenServerModal}
+            onOpenSetup={handleOpenSetup}
             onGoToPacks={handleGoToPacks}
           />
         </View>
@@ -185,14 +192,15 @@ export default function PanoramicTabsScreen() {
 
         <View style={[styles.page, { width: pageWidth }]}>
           <SetupTabView
-            apiUrl={apiUrl}
-            backendOnline={backendOnline}
             paperSize={paperPref}
+            autoEnhance={autoEnhance}
+            defaultBackStyle={defaultBackStyle}
             badges={badges}
             stats={stats}
             creations={creations}
             onChangePaperSize={handleChangePaperSize}
-            onServerSaved={handleServerSaved}
+            onChangeAutoEnhance={handleChangeAutoEnhance}
+            onChangeDefaultBackStyle={handleChangeDefaultBackStyle}
           />
         </View>
       </Animated.ScrollView>
@@ -202,12 +210,6 @@ export default function PanoramicTabsScreen() {
         isDockControlledSV={isDockControlledSV}
         dockTargetIdxSV={dockTargetIdxSV}
         onSelectTab={handleSelectTab}
-      />
-
-      <ServerUrlModal
-        visible={serverModalOpen}
-        onClose={() => setServerModalOpen(false)}
-        onSaved={handleServerSaved}
       />
     </CuttingMatBackground>
   );

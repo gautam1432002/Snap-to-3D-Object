@@ -1,15 +1,14 @@
 /**
  * mobile/utils/pdfTemplate.ts
  * ───────────────────────────
- * Generates millimeter-accurate printable HTML for expo-print (`printAsync` / `printToFileAsync`).
- * Matches Stage 5 SVG vector layout from master_foldly_photo_to_3d_paper_craft_studio.html:
+ * Generates millimeter-accurate offline printable HTML for expo-print (`printAsync` / `printToFileAsync`).
  * - Strict @page millimeter sizing (210mm × 297mm A4 or 215.9mm × 279.4mm Letter)
- * - Page 1: 50mm ruler, inline base64 Front + Mirrored Back + traced red contour polygon + 6 glue pins + Desk Stand
+ * - Page 1: 50mm ruler, inline base64 Front + Mirrored/Solid Back + traced red contour polygon + 6 glue pins + Desk Stand
  * - Page 2: Exact-perimeter Side Depth Strips with trapezoidal pink glue tabs + dashed blue fold lines
- * - Optional Page 3: Gemini AI Paper Cutout Sheet (inline base64) when generated
  */
 
 import { ContourPoint } from './sampleTemplates';
+import { BackStyle } from '../services/localVision';
 
 export interface PdfTemplateOptions {
   modelName: string;
@@ -17,13 +16,14 @@ export interface PdfTemplateOptions {
   paperSize: 'A4' | 'Letter';
   heightCm: number;
   depthCm: number;
+  aspectRatio?: number;
   moldStyle?: 'block' | 'standee';
   includeStand: boolean;
+  backStyle?: BackStyle;
   edgeColorHex?: string;
   perimeterMm?: number;
   contour?: ContourPoint[];
   artworkUri?: string | null;
-  aiSheetBase64?: string | null;
 }
 
 export function buildBlueprintGeometry(opts: PdfTemplateOptions) {
@@ -31,7 +31,8 @@ export function buildBlueprintGeometry(opts: PdfTemplateOptions) {
   const pageW = isLetter ? 215.9 : 210;
   const pageH = isLetter ? 279.4 : 297;
   const objH = Math.max(80, opts.heightCm * 10);
-  const objW = objH * 0.85;
+  const clampedAspect = Math.max(0.35, Math.min(2.5, opts.aspectRatio || 0.85));
+  const objW = objH * clampedAspect;
   const depthMm = opts.moldStyle === 'standee' ? 10 : opts.depthCm * 10;
 
   const pts =
@@ -62,12 +63,12 @@ export function generatePrintHtml(options: PdfTemplateOptions): string {
     paperSize,
     edgeColorHex = '#2ec4b6',
     artworkUri,
-    aiSheetBase64,
     includeStand,
+    backStyle = 'mirror',
   } = options;
 
   const L = buildBlueprintGeometry(options);
-  const totalPages = aiSheetBase64 ? 3 : 2;
+  const totalPages = 2;
   const edgeColor = edgeColorHex || '#2ec4b6';
 
   const maxW = (L.pageW - 32) / 2;
@@ -146,15 +147,25 @@ export function generatePrintHtml(options: PdfTemplateOptions): string {
     <text x="80" y="${L.pageH - 11.7}" font-size="3.5" font-weight="700" fill="#17201d">Dashed Blue = Fold</text>
   `;
 
+  const backPieceSvg =
+    backStyle === 'solid'
+      ? `
+      <polygon points="${polyStr(bx, fy, true)}" fill="${edgeColor}" stroke="#e63946" stroke-width="0.7"/>
+      <text x="${bx + dw / 2}" y="${fy + dh + 6}" text-anchor="middle" font-size="4.2" font-weight="800" fill="#17201d">BACK COLOR (SOLID)</text>
+    `
+      : `
+      ${artSvg(bx, fy, dw, dh, true)}
+      <polygon points="${polyStr(bx, fy, true)}" fill="none" stroke="#e63946" stroke-width="0.7"/>
+      <text x="${bx + dw / 2}" y="${fy + dh + 6}" text-anchor="middle" font-size="4.2" font-weight="800" fill="#17201d">BACK ARTWORK (MIRRORED)</text>
+    `;
+
   const page1Svg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L.pageW} ${L.pageH}" style="width:${L.pageW}mm;height:${L.pageH}mm;display:block">
       ${headerSvg(1)}
       ${artSvg(fx, fy, dw, dh, false)}
       <polygon points="${polyStr(fx, fy, false)}" fill="none" stroke="#e63946" stroke-width="0.7"/>
       <text x="${fx + dw / 2}" y="${fy + dh + 6}" text-anchor="middle" font-size="4.2" font-weight="800" fill="#17201d">FRONT ARTWORK</text>
-      ${artSvg(bx, fy, dw, dh, true)}
-      <polygon points="${polyStr(bx, fy, true)}" fill="none" stroke="#e63946" stroke-width="0.7"/>
-      <text x="${bx + dw / 2}" y="${fy + dh + 6}" text-anchor="middle" font-size="4.2" font-weight="800" fill="#17201d">BACK ARTWORK (MIRRORED)</text>
+      ${backPieceSvg}
       ${pinsSvg}
       ${standSvg}
       ${legendSvg}
@@ -204,21 +215,6 @@ export function generatePrintHtml(options: PdfTemplateOptions): string {
     </svg>
   `;
 
-  const page3Html = aiSheetBase64
-    ? `
-      <div class="page">
-        <div style="padding:10mm;display:flex;flex-direction:column;height:100%;box-sizing:border-box">
-          <div style="font-weight:800;font-size:11pt;margin-bottom:4mm;border-bottom:1.5px solid #17201d;padding-bottom:2mm">
-            FOLDLY • ${modelName.toUpperCase()} (${paperSize} • Page 3/3 — Gemini AI Cutout)
-          </div>
-          <div style="flex:1;display:flex;align-items:center;justify-content:center">
-            <img src="${aiSheetBase64}" style="max-width:100%;max-height:255mm;object-fit:contain"/>
-          </div>
-        </div>
-      </div>
-    `
-    : '';
-
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -252,7 +248,6 @@ export function generatePrintHtml(options: PdfTemplateOptions): string {
 <body>
   <div class="page">${page1Svg}</div>
   <div class="page">${page2Svg}</div>
-  ${page3Html}
 </body>
 </html>`;
 }
