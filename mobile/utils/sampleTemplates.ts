@@ -111,7 +111,7 @@ export const SAMPLE_TEMPLATES: Record<'crossing' | 'sneaker' | 'fox' | 'boba', S
   },
   fox: {
     id: 'fox',
-    name: 'Fox Sticker',
+    name: 'Cartoon Fox',
     shortName: 'Fox',
     category: 'Animals',
     tags: ['Easy', 'Animals'],

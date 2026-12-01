@@ -68,8 +68,8 @@ interface BentoItem {
 const FEATURE_BENTOS: BentoItem[] = [
   {
     id: 'lift',
-    title: 'Neural Lift',
-    sub: 'Auto Cutout',
+    title: 'Auto Lift',
+    sub: 'Cartoon Style',
     gradColors: ['#E4F2FF', '#CBE6FF'],
     shadowColor: '#246BFD',
     action: 'scan',
@@ -77,8 +77,8 @@ const FEATURE_BENTOS: BentoItem[] = [
   },
   {
     id: 'crisp',
-    title: 'Crisp 3D',
-    sub: 'Live Unfold',
+    title: '3D Mesh',
+    sub: 'Auto Unfold',
     gradColors: ['#FFF3D6', '#FFE2A8'],
     shadowColor: '#D97706',
     action: 'packs',
@@ -86,8 +86,8 @@ const FEATURE_BENTOS: BentoItem[] = [
   },
   {
     id: 'pdf',
-    title: 'Exact PDF',
-    sub: '1:1 A4 Scale',
+    title: 'Vector PDF',
+    sub: '300 DPI Tabs',
     gradColors: ['#E3F9EB', '#C4F2D7'],
     shadowColor: '#059669',
     action: 'packs',
@@ -390,9 +390,9 @@ export const HomeTabView = React.memo(function HomeTabView({
             end={{ x: 1, y: 1 }}
             style={styles.continueThumb}
           >
-            {latestCraft.trimmedBase64 || latestCraft.trimmedUrl ? (
+            {latestCraft.cartoonUri || latestCraft.cutoutUri ? (
               <Image
-                source={{ uri: latestCraft.trimmedBase64 || latestCraft.trimmedUrl || '' }}
+                source={{ uri: latestCraft.cartoonUri || latestCraft.cutoutUri || '' }}
                 style={{ width: 52, height: 52 }}
                 resizeMode="contain"
               />

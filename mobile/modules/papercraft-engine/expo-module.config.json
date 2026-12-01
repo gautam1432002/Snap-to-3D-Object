@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PapercraftEngineModule"]
+  },
+  "android": {
+    "modules": ["com.foldly.papercraft.PapercraftEngineModule"]
+  }
+}

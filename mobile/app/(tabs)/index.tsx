@@ -12,20 +12,17 @@ import { HomeTabView } from '../../components/tabs/HomeTabView';
 import { PacksTabView } from '../../components/tabs/PacksTabView';
 import { VaultTabView } from '../../components/tabs/VaultTabView';
 import { SetupTabView } from '../../components/tabs/SetupTabView';
-import { BackStyle } from '../../services/localVision';
 import {
   BadgeState,
   CreationItem,
   deleteCreation,
-  getAutoEnhancePreference,
   getBadges,
-  getDefaultBackStylePreference,
   getPaperPreference,
   getSavedCreations,
   getStats,
-  setAutoEnhancePreference,
-  setDefaultBackStylePreference,
+  getTargetHeightPreference,
   setPaperPreference,
+  setTargetHeightPreference,
   UserStats,
 } from '../../services/storage';
 
@@ -40,8 +37,7 @@ export default function PanoramicTabsScreen() {
   const [creations, setCreations] = useState<CreationItem[]>([]);
   const [stats, setStats] = useState<UserStats>({ objectsScanned: 0, craftsBuilt: 0 });
   const [paperPref, setPaperPref] = useState<'A4' | 'Letter'>('A4');
-  const [autoEnhance, setAutoEnhance] = useState<boolean>(true);
-  const [defaultBackStyle, setDefaultBackStyle] = useState<BackStyle>('mirror');
+  const [targetHeightPref, setTargetHeightPref] = useState<12 | 16 | 20>(16);
   const [badges, setBadges] = useState<BadgeState>({
     firstCutout: false,
     crisp3d: false,
@@ -60,19 +56,17 @@ export default function PanoramicTabsScreen() {
   }, [pageWidth]);
 
   const refreshData = useCallback(async () => {
-    const [list, userStats, pref, enh, backPref, badgeState] = await Promise.all([
+    const [list, userStats, pref, heightPref, badgeState] = await Promise.all([
       getSavedCreations(),
       getStats(),
       getPaperPreference(),
-      getAutoEnhancePreference(),
-      getDefaultBackStylePreference(),
+      getTargetHeightPreference(),
       getBadges(),
     ]);
     setCreations(list);
     setStats(userStats);
     setPaperPref(pref);
-    setAutoEnhance(enh);
-    setDefaultBackStyle(backPref);
+    setTargetHeightPref(heightPref);
     setBadges(badgeState);
   }, []);
 
@@ -104,7 +98,6 @@ export default function PanoramicTabsScreen() {
     pagerRef.current?.scrollTo({ x: 1 * pageWidth, animated: true });
   }, [pageWidth]);
 
-  // Honor ?tab=0..3 query param (e.g. from workflow.tsx "View Vault" -> tab=2)
   useEffect(() => {
     if (!params.tab || pageWidth <= 0) return;
     const parsed = Number(params.tab);
@@ -144,14 +137,9 @@ export default function PanoramicTabsScreen() {
     await setPaperPreference(pref);
   }, []);
 
-  const handleChangeAutoEnhance = useCallback(async (enabled: boolean) => {
-    setAutoEnhance(enabled);
-    await setAutoEnhancePreference(enabled);
-  }, []);
-
-  const handleChangeDefaultBackStyle = useCallback(async (style: BackStyle) => {
-    setDefaultBackStyle(style);
-    await setDefaultBackStylePreference(style);
+  const handleChangeTargetHeight = useCallback(async (heightCm: 12 | 16 | 20) => {
+    setTargetHeightPref(heightCm);
+    await setTargetHeightPreference(heightCm);
   }, []);
 
   return (
@@ -193,14 +181,12 @@ export default function PanoramicTabsScreen() {
         <View style={[styles.page, { width: pageWidth }]}>
           <SetupTabView
             paperSize={paperPref}
-            autoEnhance={autoEnhance}
-            defaultBackStyle={defaultBackStyle}
+            targetHeightCm={targetHeightPref}
             badges={badges}
             stats={stats}
             creations={creations}
             onChangePaperSize={handleChangePaperSize}
-            onChangeAutoEnhance={handleChangeAutoEnhance}
-            onChangeDefaultBackStyle={handleChangeDefaultBackStyle}
+            onChangeTargetHeight={handleChangeTargetHeight}
           />
         </View>
       </Animated.ScrollView>

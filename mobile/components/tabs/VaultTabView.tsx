@@ -168,9 +168,9 @@ export const VaultTabView = React.memo(function VaultTabView({
                         end={{ x: 1, y: 1 }}
                         style={styles.thumbBox}
                       >
-                        {c.trimmedBase64 || c.trimmedUrl ? (
+                        {c.cartoonUri || c.cutoutUri ? (
                           <Image
-                            source={{ uri: c.trimmedBase64 || c.trimmedUrl || '' }}
+                            source={{ uri: c.cartoonUri || c.cutoutUri || '' }}
                             style={{ width: 84, height: 84 }}
                             resizeMode="contain"
                           />

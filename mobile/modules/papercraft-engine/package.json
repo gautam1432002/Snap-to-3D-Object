@@ -1,0 +1,8 @@
+{
+  "name": "papercraft-engine",
+  "version": "1.0.0",
+  "description": "Offline native AI and computational geometry engine for Foldly 3D Papercraft Studio",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "private": true
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,61 +10,96 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  FadeInRight,
-  FadeInLeft,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { FadeInRight, FadeInLeft } from 'react-native-reanimated';
 import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Haptics from 'expo-haptics';
 import { X, ChevronLeft } from 'lucide-react-native';
 
 import { Colors } from '../constants/theme';
 import { CuttingMatBackground } from '../components/CuttingMatBackground';
 import {
-  BackStyle,
-  DepthPreset,
-  VisionExportPayload,
-  buildPaletteFromSeed,
-  computePerimeterMm,
-  normalizeContourPoints,
-} from '../services/localVision';
+  PapercraftMeshData,
+  PipelineStage,
+  exportPapercraftPdf,
+  generatePapercraft,
+  subscribePipelineProgress,
+} from '../modules/papercraft-engine/src';
 import {
-  saveCreation,
-  updateCreation,
+  CreationItem,
+  checkAndUnlockBadges,
+  getPaperPreference,
   getSavedCreations,
   getStats,
-  checkAndUnlockBadges,
+  getTargetHeightPreference,
   incrementScanned,
-  getPaperPreference,
+  saveCreation,
   setPaperPreference,
-  getAutoEnhancePreference,
-  setAutoEnhancePreference,
-  getDefaultBackStylePreference,
-  CreationItem,
+  updateCreation,
 } from '../services/storage';
 import {
   ContourPoint,
   SAMPLE_TEMPLATES,
   svgMarkupToDataUri,
 } from '../utils/sampleTemplates';
-import { generatePrintHtml } from '../utils/pdfTemplate';
-import { printHtmlDirectly, sharePrintablePdf } from '../utils/pdfExport';
+import {
+  printHtmlDirectly,
+  printNativePdfFile,
+  shareNativePdfFile,
+  sharePrintablePdf,
+} from '../utils/pdfExport';
 
-import { Step1Snap } from '../components/workflow/Step1Snap';
-import { Step2Cutout } from '../components/workflow/Step2Cutout';
-import { Step3Studio3D } from '../components/workflow/Step3Studio3D';
-import { Step4Print } from '../components/workflow/Step4Print';
+import { CraftCaptureStep } from '../components/workflow/CraftCaptureStep';
+import { CraftProcessingStep } from '../components/workflow/CraftProcessingStep';
+import { CraftStudioResultStep } from '../components/workflow/CraftStudioResultStep';
 
 const STEP_TITLES = [
   '',
-  '1. Snap Object',
-  '2. Cutout Studio',
-  '3. Crisp 3D & Unfold',
-  '4. Print & Fold',
+  '1. Capture Object',
+  '2. Crafting 3D Model',
+  '3. 3D Preview & PDF',
 ];
+
+function buildSamplePdfFallbackHtml(opts: {
+  name: string;
+  paperSize: 'A4' | 'Letter';
+  heightCm: number;
+  depthCm: number;
+  edgeColorHex: string;
+  contour: ContourPoint[];
+  artworkUri: string;
+}): string {
+  const isLetter = opts.paperSize === 'Letter';
+  const pw = isLetter ? 215.9 : 210;
+  const ph = isLetter ? 279.4 : 297;
+  const objH = opts.heightCm * 10;
+  const objW = objH * 0.85;
+  const maxW = (pw - 36) / 2;
+  const maxH = ph - 70;
+  const scale = Math.min(1, maxW / objW, maxH / objH);
+  const dw = objW * scale;
+  const dh = objH * scale;
+  const fx = 15;
+  const bx = 21 + maxW;
+  const fy = 32;
+  const poly = (ox: number, mirror: boolean) =>
+    opts.contour
+      .map((p) => `${(ox + (mirror ? 1 - p.x : p.x) * dw).toFixed(1)},${(fy + p.y * dh).toFixed(1)}`)
+      .join(' ');
+  const cxB = bx + dw / 2;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:${pw}mm ${ph}mm;margin:0}body{margin:0;background:#fff;font-family:sans-serif}</style></head><body>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pw} ${ph}" style="width:${pw}mm;height:${ph}mm;display:block">
+      <text x="15" y="16" font-size="4.6" font-weight="800" fill="#0F2238">FOLDLY SAMPLE • ${opts.name.toUpperCase()} (${opts.paperSize})</text>
+      <rect x="${pw - 65}" y="11" width="50" height="4.2" fill="#FFB020" stroke="#0F2238" stroke-width="0.4"/>
+      <text x="${pw - 40}" y="19" text-anchor="middle" font-size="3.2" fill="#0F2238">Scale Check: 50 mm</text>
+      <image href="${opts.artworkUri}" x="${fx}" y="${fy}" width="${dw}" height="${dh}" preserveAspectRatio="xMidYMid meet"/>
+      <polygon points="${poly(fx, false)}" fill="none" stroke="#E63946" stroke-width="0.7"/>
+      <g transform="translate(${2 * cxB},0) scale(-1,1)"><image href="${opts.artworkUri}" x="${bx}" y="${fy}" width="${dw}" height="${dh}" preserveAspectRatio="xMidYMid meet"/></g>
+      <polygon points="${poly(bx, true)}" fill="none" stroke="#E63946" stroke-width="0.7"/>
+      <rect x="15" y="${ph - 52}" width="${pw - 30}" height="${Math.max(14, opts.depthCm * 10)}" fill="${opts.edgeColorHex}" fill-opacity="0.25" stroke="#246BFD" stroke-dasharray="2.5 1.8" stroke-width="0.7"/>
+      <text x="${pw / 2}" y="${ph - 55}" text-anchor="middle" font-size="3.6" font-weight="700" fill="#0F2238">PERIMETER SIDE DEPTH STRIP (${opts.depthCm} cm)</text>
+    </svg></body></html>`;
+}
 
 export default function WorkflowScreen() {
   const router = useRouter();
@@ -79,100 +114,94 @@ export default function WorkflowScreen() {
   const [navDir, setNavDir] = useState<'fwd' | 'back'>('fwd');
   const [scrollLocked, setScrollLocked] = useState<boolean>(false);
 
-  const stepProgress = useSharedValue(25);
-  useEffect(() => {
-    stepProgress.value = withSpring((currentStep / 4) * 100, {
-      damping: 18,
-      stiffness: 180,
-      mass: 0.8,
-    });
-  }, [currentStep]);
+  // Active project state
+  const [craftId, setCraftId] = useState<string>(`craft_${Date.now()}`);
+  const [modelName, setModelName] = useState<string>('My 3D Craft');
+  const [category, setCategory] = useState<string>('3D Papercraft');
+  const [selectedSampleId, setSelectedSampleId] = useState<string | null>('crossing');
+  const [inputPhotoUri, setInputPhotoUri] = useState<string | null>(null);
+
+  // Native pipeline progress & error
+  const [pipelineStage, setPipelineStage] = useState<PipelineStage>('detecting');
+  const [pipelineProgress, setPipelineProgress] = useState<number>(10);
+  const [pipelineMessage, setPipelineMessage] = useState<string>('Preparing offline AI...');
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
+
+  // Result artifacts
+  const [cutoutUri, setCutoutUri] = useState<string | null>(null);
+  const [cartoonUri, setCartoonUri] = useState<string | null>(null);
+  const [cartoonWebDataUri, setCartoonWebDataUri] = useState<string | null>(null);
+  const [meshJsonUri, setMeshJsonUri] = useState<string | null>(null);
+  const [pdfUri, setPdfUri] = useState<string | null>(null);
+  const [meshData, setMeshData] = useState<PapercraftMeshData | null>(null);
+  const [heightCm, setHeightCm] = useState<number>(16);
+  const [depthCm, setDepthCm] = useState<number>(1.8);
+  const [partCount, setPartCount] = useState<number>(1);
+  const [pageCount, setPageCount] = useState<number>(1);
+  const [triangleCount, setTriangleCount] = useState<number>(64);
+  const [baseStandSuggested, setBaseStandSuggested] = useState<boolean>(false);
+
+  const [paperSize, setPaperSize] = useState<'A4' | 'Letter'>('A4');
+  const [defaultHeightPref, setDefaultHeightPref] = useState<12 | 16 | 20>(16);
+  const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
+  const [isSharing, setIsSharing] = useState<boolean>(false);
+  const [isPrinting, setIsPrinting] = useState<boolean>(false);
+
+  const runTokenRef = useRef<number>(0);
 
   const jumpToStep = (next: number) => {
     setNavDir(next >= currentStep ? 'fwd' : 'back');
     setCurrentStep(next);
   };
 
-  // Active Craft Metadata
-  const [projectId, setProjectId] = useState<string>(`proj_${Date.now()}`);
-  const [isRealPhoto, setIsRealPhoto] = useState<boolean>(false);
-  const [selectedSampleId, setSelectedSampleId] = useState<string | null>('crossing');
-  const [modelName, setModelName] = useState<string>(SAMPLE_TEMPLATES.crossing.name);
-  const [category, setCategory] = useState<string>(SAMPLE_TEMPLATES.crossing.category);
-  const [edgeColorHex, setEdgeColorHex] = useState<string>(SAMPLE_TEMPLATES.crossing.edgeColorHex);
-  const [paletteSwatches, setPaletteSwatches] = useState<string[]>(
-    buildPaletteFromSeed(SAMPLE_TEMPLATES.crossing.edgeColorHex)
-  );
-
-  // Step 1 & Step 2 State
-  const [capturedUri, setCapturedUri] = useState<string | null>(null);
-  const [capturedDataUri, setCapturedDataUri] = useState<string | null>(null);
-  const [cutoutBase64, setCutoutBase64] = useState<string | null>(null);
-  const [mirroredBase64, setMirroredBase64] = useState<string | null>(null);
-  const [solidBackBase64, setSolidBackBase64] = useState<string | null>(null);
-  const [enhanceQuality, setEnhanceQuality] = useState<boolean>(true);
-
-  // Step 3 State
-  const [contour, setContour] = useState<ContourPoint[]>(SAMPLE_TEMPLATES.crossing.contour);
-  const [aspectRatio, setAspectRatio] = useState<number>(0.85);
-  const [perimeterMm, setPerimeterMm] = useState<number>(520);
-  const [heightCm, setHeightCm] = useState<number>(18);
-  const [autoDepthCm, setAutoDepthCm] = useState<number>(2.5);
-  const [depthCm, setDepthCm] = useState<number>(2.5);
-  const [depthPreset, setDepthPreset] = useState<DepthPreset>('auto');
-  const [includeStand, setIncludeStand] = useState<boolean>(true);
-  const [backStyle, setBackStyle] = useState<BackStyle>('mirror');
-
-  // Step 4 State
-  const [paperSize, setPaperSize] = useState<'A4' | 'Letter'>('A4');
-  const [isPrinting, setIsPrinting] = useState<boolean>(false);
-  const [isSharing, setIsSharing] = useState<boolean>(false);
-  const [glueTimerSec, setGlueTimerSec] = useState<number>(20);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
-
-  const activeSample =
-    selectedSampleId && SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES]
-      ? SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES]
-      : SAMPLE_TEMPLATES.crossing;
-  const activeArtworkUri = cutoutBase64 || svgMarkupToDataUri(activeSample.svgMarkup);
+  useEffect(() => {
+    const sub = subscribePipelineProgress((ev) => {
+      setPipelineStage(ev.stage);
+      setPipelineProgress(ev.progress);
+      setPipelineMessage(ev.message);
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
-    Promise.all([
-      getPaperPreference(),
-      getAutoEnhancePreference(),
-      getDefaultBackStylePreference(),
-    ]).then(([paper, enh, defBack]) => {
+    let active = true;
+    const init = async () => {
+      const [paper, targetH] = await Promise.all([
+        getPaperPreference(),
+        getTargetHeightPreference(),
+      ]);
+      if (!active) return;
       setPaperSize(paper);
-      setEnhanceQuality(enh);
-      setBackStyle(defBack);
-    });
+      setDefaultHeightPref(targetH);
 
-    const bootFromParams = async () => {
       if (params.creationId) {
         const saved = await getSavedCreations();
         const found = saved.find((c) => c.id === params.creationId);
         if (found) {
-          applyCreationItem(found);
+          await loadCreationIntoStudio(found);
           setCurrentStep(3);
           return;
         }
       }
       if (params.sampleId && SAMPLE_TEMPLATES[params.sampleId as keyof typeof SAMPLE_TEMPLATES]) {
-        applySampleTemplate(params.sampleId as keyof typeof SAMPLE_TEMPLATES);
-        setCurrentStep(2);
+        applySample(params.sampleId as keyof typeof SAMPLE_TEMPLATES);
+        setCurrentStep(3);
         return;
       }
       if (params.autoPick === 'gallery') {
-        pickFromGallery();
+        pickFromGallery(paper, targetH);
       }
     };
-    bootFromParams();
+    init();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
     const onBackPress = () => {
       if (currentStep > 1) {
-        jumpToStep(currentStep - 1);
+        jumpToStep(1);
         return true;
       }
       return false;
@@ -181,298 +210,241 @@ export default function WorkflowScreen() {
     return () => sub.remove();
   }, [currentStep]);
 
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval> | null = null;
-    if (isTimerRunning && glueTimerSec > 0) {
-      timer = setInterval(() => setGlueTimerSec((s) => s - 1), 1000);
-    } else if (glueTimerSec === 0 && isTimerRunning) {
-      setIsTimerRunning(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const readCartoonForWebView = async (fileUri: string): Promise<string | null> => {
+    try {
+      const b64 = await FileSystem.readAsStringAsync(fileUri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      return `data:image/png;base64,${b64}`;
+    } catch {
+      return fileUri;
     }
-    return () => {
-      if (timer) clearInterval(timer);
-    };
-  }, [isTimerRunning, glueTimerSec]);
+  };
 
-  const applySampleTemplate = (sampleKey: keyof typeof SAMPLE_TEMPLATES) => {
-    const tpl = SAMPLE_TEMPLATES[sampleKey];
-    setIsRealPhoto(false);
-    setCapturedUri(null);
-    setCapturedDataUri(null);
+  const readMeshJson = async (fileUri: string): Promise<PapercraftMeshData | null> => {
+    try {
+      const text = await FileSystem.readAsStringAsync(fileUri);
+      return JSON.parse(text) as PapercraftMeshData;
+    } catch {
+      return null;
+    }
+  };
+
+  const applySample = (key: keyof typeof SAMPLE_TEMPLATES) => {
+    const tpl = SAMPLE_TEMPLATES[key];
     setSelectedSampleId(tpl.id);
-    setProjectId(`sample_${tpl.id}_${Date.now()}`);
+    setCraftId(`sample_${tpl.id}_${Date.now()}`);
     setModelName(tpl.name);
     setCategory(tpl.category);
-    setEdgeColorHex(tpl.edgeColorHex);
-    setPaletteSwatches(buildPaletteFromSeed(tpl.edgeColorHex));
+    setCutoutUri(null);
+    setCartoonUri(null);
+    setCartoonWebDataUri(svgMarkupToDataUri(tpl.svgMarkup));
+    setMeshJsonUri(null);
+    setPdfUri(null);
+    setMeshData(null);
     setHeightCm(tpl.heightCm);
-    setAutoDepthCm(tpl.depthCm);
     setDepthCm(tpl.depthCm);
-    setDepthPreset('auto');
-    setAspectRatio(0.85);
-    setIncludeStand(tpl.suggestStand);
-    setContour(tpl.contour);
-    setPerimeterMm(computePerimeterMm(tpl.contour, tpl.heightCm, 0.85));
-    setCutoutBase64(svgMarkupToDataUri(tpl.svgMarkup));
-    setMirroredBase64(null);
-    setSolidBackBase64(null);
+    setPartCount(3);
+    setPageCount(1);
+    setTriangleCount(Math.max(40, tpl.contour.length * 4));
+    setBaseStandSuggested(tpl.suggestStand);
   };
 
-  const applyCreationItem = (c: CreationItem) => {
-    setProjectId(c.id);
-    setIsRealPhoto(!c.sampleId);
-    setSelectedSampleId(c.sampleId || null);
+  const loadCreationIntoStudio = async (c: CreationItem) => {
+    setCraftId(c.craftId || c.id);
     setModelName(c.name);
     setCategory(c.category);
-    const col = c.edgeColorHex || '#2ec4b6';
-    setEdgeColorHex(col);
-    setPaletteSwatches(c.paletteSwatches?.length ? c.paletteSwatches : buildPaletteFromSeed(col));
-    setHeightCm(c.heightCm || 18);
-    setAutoDepthCm(c.depthCm || 2.5);
-    setDepthCm(c.depthCm || 2.5);
-    setDepthPreset('auto');
-    setAspectRatio(c.aspectRatio || 0.85);
-    setIncludeStand(c.includeStand !== false);
-    if (c.backStyle) setBackStyle(c.backStyle);
-    if (c.trimmedBase64 || c.trimmedUrl) {
-      setCutoutBase64(c.trimmedBase64 || c.trimmedUrl || null);
+    setSelectedSampleId(c.sampleId || null);
+    setCutoutUri(c.cutoutUri || null);
+    setCartoonUri(c.cartoonUri || null);
+    setMeshJsonUri(c.meshJsonUri || null);
+    setPdfUri(c.pdfUri || null);
+    setHeightCm(c.heightCm || 16);
+    setDepthCm(c.depthCm || 1.8);
+    setPartCount(c.partCount || 3);
+    setPageCount(c.pageCount || 1);
+    setTriangleCount(c.triangleCount || 64);
+    setBaseStandSuggested(!!c.baseStandSuggested);
+    if (c.paperSize) setPaperSize(c.paperSize);
+
+    if (c.cartoonUri) {
+      setCartoonWebDataUri(await readCartoonForWebView(c.cartoonUri));
     } else if (c.sampleId && SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES]) {
-      setCutoutBase64(
-        svgMarkupToDataUri(SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES].svgMarkup)
-      );
+      const tpl = SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES];
+      setCartoonWebDataUri(svgMarkupToDataUri(tpl.svgMarkup));
     }
-    setMirroredBase64(c.mirroredBase64 || null);
-    setSolidBackBase64(c.solidBackBase64 || null);
-    if (c.contour?.points?.length) {
-      const norm = normalizeContourPoints(c.contour.points);
-      setContour(norm);
-      setPerimeterMm(c.contour.perimeterMm || computePerimeterMm(norm, c.heightCm || 18, c.aspectRatio || 0.85));
-    } else if (c.sampleId && SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES]) {
-      setContour(SAMPLE_TEMPLATES[c.sampleId as keyof typeof SAMPLE_TEMPLATES].contour);
+    if (c.meshJsonUri) {
+      setMeshData(await readMeshJson(c.meshJsonUri));
+    } else {
+      setMeshData(null);
     }
   };
 
-  const persistProgress = async (
-    nextStatus: 'Ready' | 'Building' | 'Built' = 'Ready',
-    overrideStep?: number,
-    overrideFields?: Partial<CreationItem>
+  const runOfflinePipeline = async (
+    photoUri: string,
+    paper: 'A4' | 'Letter' = paperSize,
+    targetH: number = defaultHeightPref
   ) => {
-    const stepVal = overrideStep ?? currentStep;
-    await checkAndUnlockBadges(stepVal, nextStatus);
-    const finalCutout = overrideFields?.trimmedBase64 ?? cutoutBase64;
-    const finalContour = overrideFields?.contour?.points ?? contour;
-    const finalPerim = overrideFields?.contour?.perimeterMm ?? perimeterMm;
-    const finalEdge = overrideFields?.edgeColorHex ?? edgeColorHex;
+    const token = ++runTokenRef.current;
+    setInputPhotoUri(photoUri);
+    setPipelineError(null);
+    setPipelineStage('detecting');
+    setPipelineProgress(8);
+    setPipelineMessage('Detecting object & removing background...');
+    jumpToStep(2);
 
-    await saveCreation({
-      id: projectId,
-      name: modelName,
-      category,
-      status: nextStatus,
-      buildStep: nextStatus === 'Built' ? 5 : 0,
-      totalSteps: 5,
-      heightCm: overrideFields?.heightCm ?? heightCm,
-      depthCm: overrideFields?.depthCm ?? depthCm,
-      aspectRatio: overrideFields?.aspectRatio ?? aspectRatio,
-      includeStand: overrideFields?.includeStand ?? includeStand,
-      backStyle: overrideFields?.backStyle ?? backStyle,
-      sampleId: isRealPhoto ? null : selectedSampleId,
-      updatedAt: Date.now(),
-      edgeColorHex: finalEdge,
-      paletteSwatches: overrideFields?.paletteSwatches ?? paletteSwatches,
-      trimmedBase64: finalCutout?.startsWith('data:image/png') ? finalCutout : undefined,
-      mirroredBase64: overrideFields?.mirroredBase64 ?? (mirroredBase64 || undefined),
-      solidBackBase64: overrideFields?.solidBackBase64 ?? (solidBackBase64 || undefined),
-      contour: {
-        points: finalContour,
-        perimeterMm: finalPerim,
-        edgeColorHex: finalEdge,
-        smoothness: 'Medium',
-      },
-    });
-  };
-
-  const goToStep = async (next: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    jumpToStep(next);
-    await persistProgress(next === 4 ? 'Building' : 'Ready', next);
-  };
-
-  // ── Step 1 Capture & On-Device Preprocessing (Zero Network) ─────────────────
-
-  const compressAndSetImage = async (uri: string) => {
     try {
-      const manip = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: 900 } }],
-        {
-          compress: 0.92,
-          format: ImageManipulator.SaveFormat.JPEG,
-          base64: true,
-        }
-      );
-      if (!manip.base64) {
-        throw new Error('Could not encode selected photo.');
-      }
+      const res = await generatePapercraft(photoUri, {
+        paperSize: paper,
+        targetHeightCm: targetH,
+      });
+      if (runTokenRef.current !== token) return;
+
       const stats = await getStats();
       const nextNum = Math.max(1, (stats.objectsScanned || 0) + 1);
+      const nextTitle = `Cartoon Craft #${nextNum}`;
 
-      setProjectId(`craft_${Date.now()}`);
-      setCapturedUri(manip.uri);
-      setCapturedDataUri(`data:image/jpeg;base64,${manip.base64}`);
-      setCutoutBase64(null);
-      setMirroredBase64(null);
-      setSolidBackBase64(null);
-      setIsRealPhoto(true);
+      const [webDataUri, loadedMesh] = await Promise.all([
+        readCartoonForWebView(res.cartoonUri),
+        readMeshJson(res.meshJsonUri),
+      ]);
+
+      setCraftId(res.craftId);
       setSelectedSampleId(null);
-      setModelName(`Craft #${nextNum}`);
-      setCategory('Custom Scan');
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setModelName(nextTitle);
+      setCategory('3D Papercraft');
+      setCutoutUri(res.cutoutUri);
+      setCartoonUri(res.cartoonUri);
+      setCartoonWebDataUri(webDataUri);
+      setMeshJsonUri(res.meshJsonUri);
+      setPdfUri(res.pdfUri);
+      setMeshData(loadedMesh);
+      setHeightCm(res.heightCm);
+      setDepthCm(res.depthCm);
+      setPartCount(res.partCount);
+      setPageCount(res.pageCount);
+      setTriangleCount(res.triangleCount);
+      setBaseStandSuggested(res.baseStandSuggested);
+
+      await incrementScanned();
+      await checkAndUnlockBadges(3);
+      await saveCreation({
+        id: res.craftId,
+        craftId: res.craftId,
+        name: nextTitle,
+        category: '3D Papercraft',
+        cutoutUri: res.cutoutUri,
+        cartoonUri: res.cartoonUri,
+        meshJsonUri: res.meshJsonUri,
+        pdfUri: res.pdfUri,
+        status: 'Ready',
+        heightCm: res.heightCm,
+        depthCm: res.depthCm,
+        partCount: res.partCount,
+        pageCount: res.pageCount,
+        triangleCount: res.triangleCount,
+        baseStandSuggested: res.baseStandSuggested,
+        paperSize: paper,
+        updatedAt: Date.now(),
+      });
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      jumpToStep(3);
     } catch (err: any) {
-      Alert.alert('Image Error', err?.message || 'Could not process selected photo.');
+      if (runTokenRef.current !== token) return;
+      setPipelineError(
+        err?.message ||
+          'Offline native AI pipeline could not run. Ensure you are running the Expo Development Build with bundled ONNX models.'
+      );
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
   };
 
   const takePhoto = async () => {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission Needed', 'Camera access is required to snap an object.');
+      Alert.alert('Permission Needed', 'Camera access is required to capture an object.');
       return;
     }
-    const res = await ImagePicker.launchCameraAsync({ allowsEditing: true, quality: 1 });
+    const res = await ImagePicker.launchCameraAsync({ allowsEditing: false, quality: 1 });
     if (!res.canceled && res.assets[0]) {
-      await compressAndSetImage(res.assets[0].uri);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await runOfflinePipeline(res.assets[0].uri);
     }
   };
 
-  const pickFromGallery = async () => {
+  const pickFromGallery = async (
+    paper: 'A4' | 'Letter' = paperSize,
+    targetH: number = defaultHeightPref
+  ) => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
       Alert.alert('Permission Needed', 'Photo library access is required to choose an image.');
       return;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({ allowsEditing: true, quality: 1 });
+    const res = await ImagePicker.launchImageLibraryAsync({ allowsEditing: false, quality: 1 });
     if (!res.canceled && res.assets[0]) {
-      await compressAndSetImage(res.assets[0].uri);
-    }
-  };
-
-  const confirmCaptureAndLift = async () => {
-    if (isRealPhoto && capturedDataUri) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      jumpToStep(2);
-    } else if (selectedSampleId) {
-      applySampleTemplate(selectedSampleId as keyof typeof SAMPLE_TEMPLATES);
-      await incrementScanned();
-      await goToStep(2);
+      await runOfflinePipeline(res.assets[0].uri, paper, targetH);
     }
   };
 
-  // ── Step 2 On-Device Vision Export Handler ──────────────────────────────────
-
-  const handleVisionExport = async (payload: VisionExportPayload) => {
-    const normContour = normalizeContourPoints(payload.contourNorm);
-    const nextAspect = payload.aspectRatio || 0.85;
-    const nextH = payload.guessedHeightCm || 18;
-    const nextD = payload.guessedDepthCm || 3.2;
-    const nextEdge = payload.edgeColorHex || '#2ec4b6';
-    const nextSwatches = payload.paletteSwatches?.length
-      ? payload.paletteSwatches
-      : buildPaletteFromSeed(nextEdge);
-    const nextPerim = payload.perimeterMm || computePerimeterMm(normContour, nextH, nextAspect);
-
-    setCutoutBase64(payload.trimmedBase64);
-    setMirroredBase64(payload.mirroredBase64);
-    setSolidBackBase64(payload.solidBackBase64);
-    setContour(normContour);
-    setAspectRatio(nextAspect);
-    setEdgeColorHex(nextEdge);
-    setPaletteSwatches(nextSwatches);
-    setHeightCm(nextH);
-    setAutoDepthCm(nextD);
-    setDepthCm(nextD);
-    setDepthPreset('auto');
-    setIncludeStand(payload.suggestStand !== false);
-    setPerimeterMm(nextPerim);
-
+  const handleOpenSample = async () => {
+    if (!selectedSampleId) return;
+    const key = selectedSampleId as keyof typeof SAMPLE_TEMPLATES;
+    const tpl = SAMPLE_TEMPLATES[key];
+    applySample(key);
     await incrementScanned();
-    await persistProgress('Ready', 3, {
-      trimmedBase64: payload.trimmedBase64,
-      mirroredBase64: payload.mirroredBase64,
-      solidBackBase64: payload.solidBackBase64,
-      edgeColorHex: nextEdge,
-      paletteSwatches: nextSwatches,
-      heightCm: nextH,
-      depthCm: nextD,
-      aspectRatio: nextAspect,
-      includeStand: payload.suggestStand !== false,
+    await checkAndUnlockBadges(3);
+    await saveCreation({
+      id: `sample_${tpl.id}`,
+      name: tpl.name,
+      category: tpl.category,
+      status: 'Ready',
+      heightCm: tpl.heightCm,
+      depthCm: tpl.depthCm,
+      partCount: 3,
+      pageCount: 1,
+      triangleCount: Math.max(40, tpl.contour.length * 4),
+      baseStandSuggested: tpl.suggestStand,
+      paperSize,
+      sampleId: tpl.id,
+      edgeColorHex: tpl.edgeColorHex,
       contour: {
-        points: normContour,
-        perimeterMm: nextPerim,
-        edgeColorHex: nextEdge,
+        points: tpl.contour,
+        perimeterMm: 520,
+        edgeColorHex: tpl.edgeColorHex,
         smoothness: 'Medium',
       },
+      updatedAt: Date.now(),
     });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     jumpToStep(3);
   };
 
-  // ── Step 3 Geometry & Swatch Controls ───────────────────────────────────────
-
-  const handleChangeHeight = (nextH: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setHeightCm(nextH);
-    setPerimeterMm(computePerimeterMm(contour, nextH, aspectRatio));
-  };
-
-  const handleSelectDepthPreset = (preset: DepthPreset) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setDepthPreset(preset);
-    const nextD = preset === 'slim' ? 1.5 : preset === 'deep' ? 3.5 : autoDepthCm;
-    setDepthCm(nextD);
-  };
-
-  const handleSelectEdgeColor = (hex: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setEdgeColorHex(hex);
-  };
-
-  const handleChangeBackStyle = (style: BackStyle) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setBackStyle(style);
-  };
-
-  // ── Step 4 Offline Print & FileSystem Share ─────────────────────────────────
-
-  const buildPdfHtml = (): string => {
-    return generatePrintHtml({
-      modelName,
-      category,
-      paperSize,
-      heightCm,
-      depthCm,
-      aspectRatio,
-      moldStyle: 'block',
-      includeStand,
-      backStyle,
-      edgeColorHex,
-      perimeterMm,
-      contour,
-      artworkUri: activeArtworkUri,
-    });
-  };
-
-  const handlePrintPdf = async () => {
-    setIsPrinting(true);
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const html = buildPdfHtml();
-      await printHtmlDirectly(html);
-      await checkAndUnlockBadges(4);
-    } catch (err: any) {
-      Alert.alert('Print Error', err?.message || 'Could not open system print dialog.');
-    } finally {
-      setIsPrinting(false);
+  const handleChangePaperSize = async (nextSize: 'A4' | 'Letter') => {
+    setPaperSize(nextSize);
+    await setPaperPreference(nextSize);
+    if (meshJsonUri && cartoonUri) {
+      setIsExportingPdf(true);
+      try {
+        const res = await exportPapercraftPdf({
+          meshJsonUri,
+          cartoonUri,
+          paperSize: nextSize,
+          title: modelName,
+        });
+        setPdfUri(res.pdfUri);
+        setPageCount(res.pageCount);
+        await updateCreation(craftId, {
+          pdfUri: res.pdfUri,
+          pageCount: res.pageCount,
+          paperSize: nextSize,
+        });
+      } catch (err: any) {
+        Alert.alert('PDF Export Error', err?.message || 'Could not re-export PDF.');
+      } finally {
+        setIsExportingPdf(false);
+      }
     }
   };
 
@@ -480,38 +452,81 @@ export default function WorkflowScreen() {
     setIsSharing(true);
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const html = buildPdfHtml();
-      await sharePrintablePdf(html, modelName, paperSize);
-      await checkAndUnlockBadges(4);
+      if (pdfUri) {
+        await shareNativePdfFile(pdfUri, modelName, paperSize);
+      } else if (selectedSampleId) {
+        const tpl = SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES];
+        const html = buildSamplePdfFallbackHtml({
+          name: modelName,
+          paperSize,
+          heightCm,
+          depthCm,
+          edgeColorHex: tpl.edgeColorHex,
+          contour: tpl.contour,
+          artworkUri: svgMarkupToDataUri(tpl.svgMarkup),
+        });
+        await sharePrintablePdf(html, modelName, paperSize);
+      }
+      await checkAndUnlockBadges(3, 'Printed');
     } catch (err: any) {
-      Alert.alert('PDF Export Error', err?.message || 'Could not share PDF file.');
+      Alert.alert('PDF Share Error', err?.message || 'Could not share PDF.');
     } finally {
       setIsSharing(false);
     }
   };
 
-  const handleMarkDone = async () => {
-    await updateCreation(projectId, { status: 'Built', buildStep: 5 });
-    await persistProgress('Built', 4);
+  const handlePrintPdf = async () => {
+    setIsPrinting(true);
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      if (pdfUri) {
+        await printNativePdfFile(pdfUri);
+      } else if (selectedSampleId) {
+        const tpl = SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES];
+        const html = buildSamplePdfFallbackHtml({
+          name: modelName,
+          paperSize,
+          heightCm,
+          depthCm,
+          edgeColorHex: tpl.edgeColorHex,
+          contour: tpl.contour,
+          artworkUri: svgMarkupToDataUri(tpl.svgMarkup),
+        });
+        await printHtmlDirectly(html);
+      }
+      await checkAndUnlockBadges(3, 'Printed');
+    } catch (err: any) {
+      Alert.alert('Print Error', err?.message || 'Could not open system print dialog.');
+    } finally {
+      setIsPrinting(false);
+    }
+  };
+
+  const handleMarkBuilt = async () => {
+    await updateCreation(selectedSampleId ? `sample_${selectedSampleId}` : craftId, {
+      status: 'Built',
+      name: modelName,
+    });
+    await checkAndUnlockBadges(3, 'Built');
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
       'Craft Complete!',
-      `"${modelName}" is marked Built and saved in Vault!`,
+      `"${modelName}" is marked Built in your Craft Vault!`,
       [{ text: 'View Vault', onPress: () => router.replace({ pathname: '/(tabs)', params: { tab: '2' } }) }]
     );
   };
 
+  const activeSample =
+    selectedSampleId && SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES]
+      ? SAMPLE_TEMPLATES[selectedSampleId as keyof typeof SAMPLE_TEMPLATES]
+      : null;
+
   return (
     <CuttingMatBackground showTopRuler={false}>
       <View style={styles.flexOne}>
-        <View
-          style={[
-            styles.wfHeader,
-            { paddingTop: Math.max(insets.top, 28) + 8 },
-          ]}
-        >
+        <View style={[styles.wfHeader, { paddingTop: Math.max(insets.top, 28) + 8 }]}>
           <TouchableOpacity
-            onPress={() => (currentStep > 1 ? jumpToStep(currentStep - 1) : router.back())}
+            onPress={() => (currentStep > 1 ? jumpToStep(1) : router.back())}
             style={styles.iconBtn}
           >
             <ChevronLeft size={20} color={Colors.ink} strokeWidth={2.5} />
@@ -529,7 +544,7 @@ export default function WorkflowScreen() {
         </View>
 
         <View style={styles.segmentsRow}>
-          {[1, 2, 3, 4].map((st) => {
+          {[1, 2, 3].map((st) => {
             const isDone = st < currentStep;
             const isActive = st === currentStep;
             return (
@@ -558,99 +573,56 @@ export default function WorkflowScreen() {
             entering={(navDir === 'fwd' ? FadeInRight : FadeInLeft).duration(220)}
           >
             {currentStep === 1 && (
-              <Step1Snap
-                capturedUri={capturedUri}
+              <CraftCaptureStep
                 selectedSampleId={selectedSampleId}
-                modelName={modelName}
                 onTakePhoto={takePhoto}
-                onPickGallery={pickFromGallery}
-                onSelectSample={(id) => applySampleTemplate(id)}
-                onRetake={() => {
-                  setCapturedUri(null);
-                  setCapturedDataUri(null);
-                  setIsRealPhoto(false);
-                  setSelectedSampleId('crossing');
-                  applySampleTemplate('crossing');
-                }}
-                onConfirm={confirmCaptureAndLift}
+                onPickGallery={() => pickFromGallery()}
+                onSelectSample={(id) => applySample(id)}
+                onCraftSample={handleOpenSample}
               />
             )}
 
             {currentStep === 2 && (
-              <Step2Cutout
-                photoDataUri={capturedDataUri}
-                cutoutUri={cutoutBase64}
-                sampleId={selectedSampleId}
-                isRealPhoto={isRealPhoto}
-                modelName={modelName}
-                enhanceQuality={enhanceQuality}
-                onChangeName={setModelName}
-                onToggleEnhance={(next) => {
-                  setEnhanceQuality(next);
-                  setAutoEnhancePreference(next);
+              <CraftProcessingStep
+                inputUri={inputPhotoUri}
+                stage={pipelineStage}
+                progress={pipelineProgress}
+                message={pipelineMessage}
+                errorMsg={pipelineError}
+                onRetry={() => {
+                  if (inputPhotoUri) runOfflinePipeline(inputPhotoUri);
                 }}
-                onVisionExport={handleVisionExport}
-                onRetake={() => jumpToStep(1)}
-                onNext={() => goToStep(3)}
-                onScrollLock={setScrollLocked}
+                onCancel={() => jumpToStep(1)}
               />
             )}
 
             {currentStep === 3 && (
-              <Step3Studio3D
-                artworkUri={activeArtworkUri}
-                contour={contour}
-                edgeColorHex={edgeColorHex}
-                paletteSwatches={paletteSwatches}
-                heightCm={heightCm}
-                depthCm={depthCm}
-                depthPreset={depthPreset}
-                includeStand={includeStand}
-                backStyle={backStyle}
-                onChangeHeight={handleChangeHeight}
-                onSelectDepthPreset={handleSelectDepthPreset}
-                onSelectEdgeColor={handleSelectEdgeColor}
-                onChangeBackStyle={handleChangeBackStyle}
-                onToggleStand={() => setIncludeStand((v) => !v)}
-                onBack={() => jumpToStep(2)}
-                onNext={() => goToStep(4)}
-                onScrollLock={setScrollLocked}
-              />
-            )}
-
-            {currentStep === 4 && (
-              <Step4Print
+              <CraftStudioResultStep
                 modelName={modelName}
-                category={category}
-                paperSize={paperSize}
+                artworkUri={cartoonWebDataUri || svgMarkupToDataUri(SAMPLE_TEMPLATES.crossing.svgMarkup)}
+                contour={activeSample?.contour}
+                edgeColorHex={activeSample?.edgeColorHex}
+                meshData={meshData}
                 heightCm={heightCm}
                 depthCm={depthCm}
-                aspectRatio={aspectRatio}
-                includeStand={includeStand}
-                backStyle={backStyle}
-                edgeColorHex={edgeColorHex}
-                perimeterMm={perimeterMm}
-                contour={contour}
-                artworkUri={activeArtworkUri}
-                sampleId={selectedSampleId}
-                isRealPhoto={isRealPhoto}
-                isPrinting={isPrinting}
+                partCount={partCount}
+                pageCount={pageCount}
+                triangleCount={triangleCount}
+                paperSize={paperSize}
+                pdfAvailable={!!pdfUri || !!selectedSampleId}
+                isExportingPdf={isExportingPdf}
                 isSharing={isSharing}
-                glueTimerSec={glueTimerSec}
-                isTimerRunning={isTimerRunning}
-                onChangePaperSize={(sz) => {
-                  setPaperSize(sz);
-                  setPaperPreference(sz);
+                isPrinting={isPrinting}
+                onChangeName={(nextName) => {
+                  setModelName(nextName);
+                  updateCreation(selectedSampleId ? `sample_${selectedSampleId}` : craftId, { name: nextName });
                 }}
-                onPrint={handlePrintPdf}
-                onShare={handleSharePdf}
-                onStartTimer={() => {
-                  setGlueTimerSec(20);
-                  setIsTimerRunning(true);
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                }}
-                onMarkDone={handleMarkDone}
-                onBack={() => jumpToStep(3)}
+                onChangePaperSize={handleChangePaperSize}
+                onSharePdf={handleSharePdf}
+                onPrintPdf={handlePrintPdf}
+                onMarkBuilt={handleMarkBuilt}
+                onNewCraft={() => jumpToStep(1)}
+                onScrollLock={setScrollLocked}
               />
             )}
           </Animated.View>

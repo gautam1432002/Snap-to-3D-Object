@@ -1,46 +1,41 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import * as FileSystem from 'expo-file-system/legacy';
 import { ContourPoint } from '../utils/sampleTemplates';
-import { BackStyle } from './localVision';
 
 export interface CreationItem {
   id: string;
+  craftId?: string;
   name: string;
   category: string;
-  thumbUrl?: string | null;
-  previewUrl?: string | null;
-  trimmedUrl?: string | null;
-  trimmedBase64?: string | null;
-  mirroredBase64?: string | null;
-  solidBackBase64?: string | null;
-  status: 'Ready' | 'Building' | 'Built';
-  buildStep: number;
-  totalSteps: number;
+  cutoutUri?: string | null;
+  cartoonUri?: string | null;
+  meshJsonUri?: string | null;
+  pdfUri?: string | null;
+  status: 'Ready' | 'Built';
   heightCm: number;
   depthCm: number;
-  aspectRatio?: number;
-  includeStand?: boolean;
-  backStyle?: BackStyle;
+  partCount?: number;
+  pageCount?: number;
+  triangleCount?: number;
+  baseStandSuggested?: boolean;
+  paperSize?: 'A4' | 'Letter';
   sampleId?: string | null;
-  updatedAt: number;
   edgeColorHex?: string;
-  paletteSwatches?: string[];
-  difficulty?: string;
-  estMinutes?: number;
-  buildTip?: string;
   contour?: {
     points: ContourPoint[];
     perimeterMm: number;
     edgeColorHex: string;
     smoothness: string;
   };
+  updatedAt: number;
 }
 
 export interface BadgeState {
-  firstCutout: boolean;  // ✂️ Subject Lifter
-  crisp3d: boolean;      // 🧊 Crisp 3D Crafter
-  printer: boolean;      // 🖨️ Print Master
-  masterFolder: boolean; // 🏆 Master Folder
+  firstCutout: boolean;
+  crisp3d: boolean;
+  printer: boolean;
+  masterFolder: boolean;
 }
 
 export interface UserStats {
@@ -54,8 +49,7 @@ const STORAGE_KEYS = {
   BADGES: '@foldly_badges',
   STATS: '@foldly_stats',
   PAPER_SIZE: '@foldly_paper_size',
-  AUTO_ENHANCE: '@foldly_auto_enhance',
-  DEFAULT_BACK_STYLE: '@foldly_default_back_style',
+  TARGET_HEIGHT: '@foldly_target_height_cm',
 };
 
 export async function getOrCreateDeviceId(): Promise<string> {
@@ -67,41 +61,6 @@ export async function getOrCreateDeviceId(): Promise<string> {
     return newId;
   } catch {
     return 'dev_fallback_guest';
-  }
-}
-
-export async function getAutoEnhancePreference(): Promise<boolean> {
-  try {
-    const val = await AsyncStorage.getItem(STORAGE_KEYS.AUTO_ENHANCE);
-    if (val === 'false') return false;
-    return true;
-  } catch {
-    return true;
-  }
-}
-
-export async function setAutoEnhancePreference(enabled: boolean): Promise<void> {
-  try {
-    await AsyncStorage.setItem(STORAGE_KEYS.AUTO_ENHANCE, enabled ? 'true' : 'false');
-  } catch (err) {
-    console.warn('Failed to save autoEnhance pref:', err);
-  }
-}
-
-export async function getDefaultBackStylePreference(): Promise<BackStyle> {
-  try {
-    const val = await AsyncStorage.getItem(STORAGE_KEYS.DEFAULT_BACK_STYLE);
-    return val === 'solid' ? 'solid' : 'mirror';
-  } catch {
-    return 'mirror';
-  }
-}
-
-export async function setDefaultBackStylePreference(style: BackStyle): Promise<void> {
-  try {
-    await AsyncStorage.setItem(STORAGE_KEYS.DEFAULT_BACK_STYLE, style);
-  } catch (err) {
-    console.warn('Failed to save defaultBackStyle pref:', err);
   }
 }
 
@@ -119,7 +78,7 @@ export async function saveCreation(item: CreationItem): Promise<void> {
   try {
     const list = await getSavedCreations();
     const filtered = list.filter((c) => c.id !== item.id);
-    const updated = [item, ...filtered].slice(0, 18);
+    const updated = [item, ...filtered].slice(0, 24);
     await AsyncStorage.setItem(STORAGE_KEYS.CREATIONS, JSON.stringify(updated));
   } catch (err) {
     console.warn('Failed to save creation:', err);
@@ -139,6 +98,17 @@ export async function updateCreation(id: string, updates: Partial<CreationItem>)
 export async function deleteCreation(id: string): Promise<void> {
   try {
     const list = await getSavedCreations();
+    const target = list.find((c) => c.id === id);
+    if (target) {
+      const uris = [target.cutoutUri, target.cartoonUri, target.meshJsonUri, target.pdfUri];
+      for (const uri of uris) {
+        if (uri && uri.startsWith('file://')) {
+          try {
+            await FileSystem.deleteAsync(uri, { idempotent: true });
+          } catch {}
+        }
+      }
+    }
     const updated = list.filter((c) => c.id !== id);
     await AsyncStorage.setItem(STORAGE_KEYS.CREATIONS, JSON.stringify(updated));
   } catch (err) {
@@ -180,8 +150,9 @@ export async function checkAndUnlockBadges(stage: number, status?: string): Prom
   try {
     if (stage >= 2) await unlockBadge('firstCutout');
     if (stage >= 3) await unlockBadge('crisp3d');
-    if (stage >= 4) await unlockBadge('printer');
+    if (stage >= 3 && status === 'Printed') await unlockBadge('printer');
     if (status === 'Built') {
+      await unlockBadge('printer');
       await unlockBadge('masterFolder');
       await incrementBuilt();
     }
@@ -234,5 +205,24 @@ export async function setPaperPreference(pref: 'A4' | 'Letter'): Promise<void> {
     await AsyncStorage.setItem(STORAGE_KEYS.PAPER_SIZE, pref);
   } catch (err) {
     console.warn('Failed to set paper pref:', err);
+  }
+}
+
+export async function getTargetHeightPreference(): Promise<12 | 16 | 20> {
+  try {
+    const val = await AsyncStorage.getItem(STORAGE_KEYS.TARGET_HEIGHT);
+    const num = Number(val);
+    if (num === 12 || num === 20) return num;
+    return 16;
+  } catch {
+    return 16;
+  }
+}
+
+export async function setTargetHeightPreference(heightCm: 12 | 16 | 20): Promise<void> {
+  try {
+    await AsyncStorage.setItem(STORAGE_KEYS.TARGET_HEIGHT, String(heightCm));
+  } catch (err) {
+    console.warn('Failed to set target height pref:', err);
   }
 }

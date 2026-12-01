@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Sparkles, Layers } from 'lucide-react-native';
+import { Ruler } from 'lucide-react-native';
 import { Colors, Shadows } from '../../constants/theme';
 import { PaperSheet } from '../PaperSheet';
 import {
@@ -19,33 +19,37 @@ import {
   OrigamiCubeIcon,
   RibbonBadgeIcon,
 } from '../CraftIcons';
-import { BackStyle } from '../../services/localVision';
+import {
+  OfflineReadinessResult,
+  checkOfflineReadiness,
+} from '../../modules/papercraft-engine/src';
 import { BadgeState, CreationItem, UserStats } from '../../services/storage';
 
 interface SetupTabViewProps {
   paperSize: 'A4' | 'Letter';
-  autoEnhance: boolean;
-  defaultBackStyle: BackStyle;
+  targetHeightCm: 12 | 16 | 20;
   badges: BadgeState;
   stats: UserStats;
   creations: CreationItem[];
   onChangePaperSize: (pref: 'A4' | 'Letter') => Promise<void>;
-  onChangeAutoEnhance: (enabled: boolean) => Promise<void>;
-  onChangeDefaultBackStyle: (style: BackStyle) => Promise<void>;
+  onChangeTargetHeight: (heightCm: 12 | 16 | 20) => Promise<void>;
 }
 
 export const SetupTabView = React.memo(function SetupTabView({
   paperSize,
-  autoEnhance,
-  defaultBackStyle,
+  targetHeightCm,
   badges,
   stats,
   creations,
   onChangePaperSize,
-  onChangeAutoEnhance,
-  onChangeDefaultBackStyle,
+  onChangeTargetHeight,
 }: SetupTabViewProps) {
   const insets = useSafeAreaInsets();
+  const [readiness, setReadiness] = useState<OfflineReadinessResult | null>(null);
+
+  useEffect(() => {
+    checkOfflineReadiness().then(setReadiness).catch(() => {});
+  }, []);
 
   const builtCount = Math.max(
     stats.craftsBuilt,
@@ -60,7 +64,7 @@ export const SetupTabView = React.memo(function SetupTabView({
     },
     {
       key: 'crisp3d' as const,
-      title: 'Crisp 3D',
+      title: '3D Reconstruction',
       icon: <OrigamiCubeIcon size={30} />,
     },
     {
@@ -75,6 +79,7 @@ export const SetupTabView = React.memo(function SetupTabView({
     },
   ];
   const unlockedCount = BADGE_DEFS.filter((b) => badges[b.key]).length;
+  const isEngineReady = !!readiness?.ready;
 
   return (
     <ScrollView
@@ -94,15 +99,20 @@ export const SetupTabView = React.memo(function SetupTabView({
         <View style={styles.engineHeader}>
           <View style={styles.headingRow}>
             <ServerNodeIcon size={22} />
-            <Text style={styles.cardHeading}>On-Device Studio Engine</Text>
+            <Text style={styles.cardHeading}>Offline AI Engine</Text>
           </View>
-          <View style={styles.offlineBadge}>
-            <View style={styles.offlineDot} />
-            <Text style={styles.offlineBadgeText}>100% Offline</Text>
+          <View style={[styles.offlineBadge, !isEngineReady && styles.warnBadge]}>
+            <View style={[styles.offlineDot, !isEngineReady && styles.warnDot]} />
+            <Text style={[styles.offlineBadgeText, !isEngineReady && styles.warnText]}>
+              {isEngineReady ? '100% Ready' : 'Dev Build Check'}
+            </Text>
           </View>
         </View>
         <Text style={styles.cardSub}>
-          Pure JS Vision • 100% Offline • Zero Cloud Required. Photos are lifted, traced into 3D cardstock slabs, and exported to exact millimeter PDFs directly on your phone.
+          {readiness?.ready
+            ? 'Native ONNX Runtime + 3D Unfolder + 300-DPI PDF renderer are ready offline on your device.'
+            : readiness?.reason ||
+              '100% offline native AI pipeline (Segmentation, Cartoon GAN, Depth, Low-Poly Unfold & PDF).'}
         </Text>
       </PaperSheet>
 
@@ -135,53 +145,22 @@ export const SetupTabView = React.memo(function SetupTabView({
       <PaperSheet elevated style={styles.prefRow}>
         <View style={{ flex: 1 }}>
           <View style={styles.headingRow}>
-            <Sparkles size={19} color={Colors.fold} strokeWidth={2.4} />
-            <Text style={styles.cardHeading}>Auto-Enhance Photos</Text>
+            <Ruler size={19} color={Colors.fold} strokeWidth={2.4} />
+            <Text style={styles.cardHeading}>Default Model Height</Text>
           </View>
-          <Text style={styles.cardSub}>Crisp white balance & sharpening</Text>
-        </View>
-        <View style={styles.segBtns}>
-          {([true, false] as const).map((val) => {
-            const active = autoEnhance === val;
-            return (
-              <TouchableOpacity
-                key={String(val)}
-                onPress={() => onChangeAutoEnhance(val)}
-                style={[styles.segBtn, active && styles.segBtnActive]}
-              >
-                <Text style={[styles.segText, active && styles.segTextActive]}>
-                  {val ? 'On' : 'Off'}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </PaperSheet>
-
-      <PaperSheet elevated style={styles.prefRow}>
-        <View style={{ flex: 1 }}>
-          <View style={styles.headingRow}>
-            <Layers size={19} color={Colors.fold} strokeWidth={2.4} />
-            <Text style={styles.cardHeading}>Default Back Face</Text>
-          </View>
-          <Text style={styles.cardSub}>Mirrored art or solid cardstock</Text>
+          <Text style={styles.cardSub}>Physical height when folded</Text>
         </View>
         <View style={styles.segBtnsWide}>
-          {(
-            [
-              { id: 'mirror', label: 'Mirrored' },
-              { id: 'solid', label: 'Solid Color' },
-            ] as const
-          ).map((opt) => {
-            const active = defaultBackStyle === opt.id;
+          {([12, 16, 20] as const).map((h) => {
+            const active = targetHeightCm === h;
             return (
               <TouchableOpacity
-                key={opt.id}
-                onPress={() => onChangeDefaultBackStyle(opt.id)}
+                key={h}
+                onPress={() => onChangeTargetHeight(h)}
                 style={[styles.segBtn, active && styles.segBtnActive]}
               >
                 <Text style={[styles.segText, active && styles.segTextActive]}>
-                  {opt.label}
+                  {h}cm
                 </Text>
               </TouchableOpacity>
             );
@@ -267,16 +246,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 999,
   },
+  warnBadge: {
+    backgroundColor: '#FEF3C7',
+  },
   offlineDot: {
     width: 7,
     height: 7,
     borderRadius: 3.5,
     backgroundColor: '#10B981',
   },
+  warnDot: {
+    backgroundColor: '#F59E0B',
+  },
   offlineBadgeText: {
     fontSize: 11,
     fontWeight: '800',
     color: '#166534',
+  },
+  warnText: {
+    color: '#92400E',
   },
   headingRow: {
     flexDirection: 'row',
